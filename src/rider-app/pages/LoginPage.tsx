@@ -7,6 +7,7 @@ import {
   DEMO_RIDER_PASSWORD,
   DEMO_RIDER_PHONE,
 } from '../data/seed';
+import SupabaseConnectForm from '../components/SupabaseConnectForm';
 import { getDataMode } from '../data/store';
 import { isValidNgPhone } from '../lib/phone';
 
@@ -103,15 +104,14 @@ export default function LoginPage() {
           <p>
             Rider: {DEMO_RIDER_PHONE} / {DEMO_RIDER_PASSWORD}
           </p>
-          <p className="mt-2 text-gray-500">
-            Add Supabase keys in `.env.local` to switch to the shared backend.
-          </p>
         </div>
       ) : (
         <div className="mt-6 rounded-lg border border-blue-100 bg-blue-50/70 p-3 text-xs text-blue-900">
           Using shared Supabase backend. Sign in with your Kakvera rider/admin account.
         </div>
       )}
+
+      <SupabaseConnectForm />
 
       <p className="mt-6 text-center text-sm">
         <Link to="/" className="text-gray-500 hover:text-blue-700">

@@ -1,6 +1,6 @@
 -- After running schema.sql and creating an Auth user for the admin:
 -- 1) Supabase Dashboard → Authentication → Users → Add user
---    Email:    08011111111@riders.kakveraglobal.auth
+--    Email:    08011111111@riders.kakveraglobal.com
 --    Password: (choose a strong password)
 --    Auto Confirm: ON
 --    User Metadata (JSON):
@@ -16,7 +16,7 @@ set
   verification_status = 'approved'
 where id = (
   select id from auth.users
-  where email = '08011111111@riders.kakveraglobal.auth'
+  where email = '08011111111@riders.kakveraglobal.com'
   limit 1
 );
 

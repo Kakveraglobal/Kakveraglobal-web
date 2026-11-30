@@ -123,5 +123,6 @@ export function getSupabase(): SupabaseClient {
 
 /** Auth uses email under the hood; riders still sign in with phone. */
 export function phoneToAuthEmail(phone: string): string {
-  return `${phone}@riders.kakveraglobal.auth`;
+  // Must be a normal email domain — Supabase rejects fake TLDs like ".auth"
+  return `${phone}@riders.kakveraglobal.com`;
 }

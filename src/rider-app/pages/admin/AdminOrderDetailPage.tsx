@@ -22,8 +22,11 @@ export default function AdminOrderDetailPage() {
       try {
         const [next, riderList] = await Promise.all([store.getOrder(orderId), store.listRiders()]);
         if (!alive) return;
+        const approved = riderList.filter(
+          (r) => r.verificationStatus === 'approved' || r.id === next?.riderId
+        );
         setOrder(next);
-        setRiders(riderList.filter((r) => r.verificationStatus === 'approved'));
+        setRiders(approved);
         setRiderId(next?.riderId ?? '');
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : 'Failed to load.');
@@ -45,6 +48,35 @@ export default function AdminOrderDetailPage() {
       setOrder(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Assign failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onConfirmClaim = async () => {
+    if (!order) return;
+    setBusy(true);
+    setError('');
+    try {
+      const next = await store.confirmClaim(order.id);
+      setOrder(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Confirm failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onRejectClaim = async () => {
+    if (!order) return;
+    setBusy(true);
+    setError('');
+    try {
+      const next = await store.rejectClaim(order.id);
+      setOrder(next);
+      setRiderId('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Reject failed.');
     } finally {
       setBusy(false);
     }
@@ -122,7 +154,11 @@ export default function AdminOrderDetailPage() {
           <div>
             <dt className="font-medium text-gray-500">Rider</dt>
             <dd className="text-gray-900">
-              {assignedRider ? `${assignedRider.fullName} (${assignedRider.phone})` : 'Unassigned'}
+              {assignedRider
+                ? `${assignedRider.fullName} (${assignedRider.phone})`
+                : order.status === 'unassigned'
+                  ? 'Open — waiting for a rider claim'
+                  : 'Unassigned'}
             </dd>
           </div>
           {order.notes ? (
@@ -146,6 +182,35 @@ export default function AdminOrderDetailPage() {
         </dl>
 
         {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
+
+        {order.status === 'claim_pending' ? (
+          <div className="mt-5 rounded-lg border border-purple-200 bg-purple-50 p-4 text-sm">
+            <p className="font-semibold text-purple-900">
+              {assignedRider
+                ? `${assignedRider.fullName} claimed this job`
+                : 'A rider claimed this job'}
+            </p>
+            <p className="mt-1 text-purple-800">Confirm to assign them, or reject to reopen the job.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onConfirmClaim}
+                className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60"
+              >
+                Confirm rider
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onRejectClaim}
+                className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+              >
+                Reject claim
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {order.status !== 'delivered' && order.status !== 'cancelled' ? (
           <div className="mt-5 flex flex-wrap items-end gap-2 border-t border-gray-100 pt-4">

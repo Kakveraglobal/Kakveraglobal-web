@@ -16,7 +16,9 @@ Ongoing notes for the Kakvera website so later sessions can pick up quickly.
 - Roles: rider + admin
 - Verification: phone signup + ID/selfie upload + manual admin approve (OTP SMS later)
 - Orders: admin creates/assigns only
-- Delivery statuses: Assigned → Picked up → Delivered
+- Delivery statuses: Open → (rider claims) Awaiting confirm → Assigned → Picked up → Delivered
+  - Admin can still assign a rider directly
+  - Migration: run `supabase/migration_claim_jobs.sql` on existing projects
 - Payouts: bank details + admin mark paid (manual transfer; no Paystack/Flutterwave yet)
 - Platform: PWA first; later **subdomain** (e.g. `app.` / `riders.`) + Services “Additional Services” link — do after demo is solid
 - Data: **Supabase** when `.env.local` has keys; otherwise **local demo** (`localStorage`)

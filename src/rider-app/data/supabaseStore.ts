@@ -306,6 +306,18 @@ export async function listOrdersForRider(riderId: string): Promise<DeliveryOrder
   return (data as OrderRow[]).map(mapOrder);
 }
 
+export async function listOpenOrders(): Promise<DeliveryOrder[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .eq('status', 'unassigned')
+    .is('rider_id', null)
+    .order('updated_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data as OrderRow[]).map(mapOrder);
+}
+
 export async function getOrder(orderId: string): Promise<DeliveryOrder | null> {
   const supabase = getSupabase();
   const { data, error } = await supabase.from('orders').select('*').eq('id', orderId).maybeSingle();
@@ -356,7 +368,11 @@ export async function assignOrder(orderId: string, riderId: string): Promise<Del
   if (!existing) throw new Error('Order not found.');
 
   const nextStatus =
-    existing.status === 'unassigned' || existing.status === 'cancelled' ? 'assigned' : existing.status;
+    existing.status === 'unassigned' ||
+    existing.status === 'claim_pending' ||
+    existing.status === 'cancelled'
+      ? 'assigned'
+      : existing.status;
 
   const { data, error } = await supabase
     .from('orders')
@@ -369,6 +385,80 @@ export async function assignOrder(orderId: string, riderId: string): Promise<Del
     .single();
 
   if (error || !data) throw new Error(error?.message || 'Assign failed.');
+  return mapOrder(data as OrderRow);
+}
+
+export async function claimOrder(orderId: string, riderId: string): Promise<DeliveryOrder> {
+  const rider = await fetchProfile(riderId);
+  if (rider.role !== 'rider') throw new Error('Rider not found.');
+  if (rider.verificationStatus !== 'approved') {
+    throw new Error('Only approved riders can claim jobs.');
+  }
+
+  const existing = await getOrder(orderId);
+  if (!existing) throw new Error('Order not found.');
+  if (existing.status !== 'unassigned' || existing.riderId) {
+    throw new Error('This job is no longer open.');
+  }
+
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({
+      rider_id: riderId,
+      status: 'claim_pending',
+    })
+    .eq('id', orderId)
+    .eq('status', 'unassigned')
+    .is('rider_id', null)
+    .select('*')
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('This job is no longer open.');
+  return mapOrder(data as OrderRow);
+}
+
+export async function confirmClaim(orderId: string): Promise<DeliveryOrder> {
+  const existing = await getOrder(orderId);
+  if (!existing) throw new Error('Order not found.');
+  if (existing.status !== 'claim_pending' || !existing.riderId) {
+    throw new Error('No pending claim to confirm.');
+  }
+
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ status: 'assigned' })
+    .eq('id', orderId)
+    .eq('status', 'claim_pending')
+    .select('*')
+    .single();
+
+  if (error || !data) throw new Error(error?.message || 'Confirm failed.');
+  return mapOrder(data as OrderRow);
+}
+
+export async function rejectClaim(orderId: string): Promise<DeliveryOrder> {
+  const existing = await getOrder(orderId);
+  if (!existing) throw new Error('Order not found.');
+  if (existing.status !== 'claim_pending') {
+    throw new Error('No pending claim to reject.');
+  }
+
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({
+      status: 'unassigned',
+      rider_id: null,
+    })
+    .eq('id', orderId)
+    .eq('status', 'claim_pending')
+    .select('*')
+    .single();
+
+  if (error || !data) throw new Error(error?.message || 'Reject failed.');
   return mapOrder(data as OrderRow);
 }
 

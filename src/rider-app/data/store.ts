@@ -36,6 +36,9 @@ export const listOrders = (...args: Parameters<typeof localStore.listOrders>) =>
 export const listOrdersForRider = (...args: Parameters<typeof localStore.listOrdersForRider>) =>
   api().listOrdersForRider(...args);
 
+export const listOpenOrders = (...args: Parameters<typeof localStore.listOpenOrders>) =>
+  api().listOpenOrders(...args);
+
 export const getOrder = (...args: Parameters<typeof localStore.getOrder>) => api().getOrder(...args);
 
 export const createOrder = (...args: Parameters<typeof localStore.createOrder>) =>
@@ -43,6 +46,15 @@ export const createOrder = (...args: Parameters<typeof localStore.createOrder>) 
 
 export const assignOrder = (...args: Parameters<typeof localStore.assignOrder>) =>
   api().assignOrder(...args);
+
+export const claimOrder = (...args: Parameters<typeof localStore.claimOrder>) =>
+  api().claimOrder(...args);
+
+export const confirmClaim = (...args: Parameters<typeof localStore.confirmClaim>) =>
+  api().confirmClaim(...args);
+
+export const rejectClaim = (...args: Parameters<typeof localStore.rejectClaim>) =>
+  api().rejectClaim(...args);
 
 export const updateOrderStatus = (...args: Parameters<typeof localStore.updateOrderStatus>) =>
   api().updateOrderStatus(...args);

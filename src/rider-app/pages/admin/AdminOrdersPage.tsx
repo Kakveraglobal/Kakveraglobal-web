@@ -18,7 +18,11 @@ export default function AdminOrdersPage() {
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load.'));
   }, []);
 
-  const riderName = (id?: string) => riders.find((r) => r.id === id)?.fullName ?? 'Unassigned';
+  const riderName = (order: { riderId?: string; status: string }) => {
+    if (order.riderId) return riders.find((r) => r.id === order.riderId)?.fullName ?? 'Rider';
+    if (order.status === 'unassigned') return 'Open';
+    return 'Unassigned';
+  };
 
   return (
     <div className="space-y-5">
@@ -53,7 +57,7 @@ export default function AdminOrdersPage() {
                   <div>
                     <div className="font-semibold text-gray-900">{order.reference}</div>
                     <div className="mt-1 text-sm text-gray-600">{order.itemDescription}</div>
-                    <div className="mt-2 text-sm text-gray-700">Rider: {riderName(order.riderId)}</div>
+                    <div className="mt-2 text-sm text-gray-700">Rider: {riderName(order)}</div>
                   </div>
                   <OrderStatusBadge status={order.status} />
                 </div>

@@ -101,6 +101,11 @@ export default function RiderJobDetailPage() {
         {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
 
         <div className="mt-5 flex flex-wrap gap-2">
+          {order.status === 'claim_pending' ? (
+            <p className="text-sm font-medium text-purple-800">
+              Waiting for admin to confirm your claim. You can start the job after confirmation.
+            </p>
+          ) : null}
           {order.status === 'assigned' ? (
             <button
               type="button"

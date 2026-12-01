@@ -206,6 +206,11 @@ export async function listOrdersForRider(riderId: string): Promise<DeliveryOrder
   return orders.filter((o) => o.riderId === riderId);
 }
 
+export async function listOpenOrders(): Promise<DeliveryOrder[]> {
+  const orders = await listOrders();
+  return orders.filter((o) => o.status === 'unassigned' && !o.riderId);
+}
+
 export async function getOrder(orderId: string): Promise<DeliveryOrder | null> {
   const state = await getState();
   return state.orders.find((o) => o.id === orderId) ?? null;
@@ -255,9 +260,59 @@ export async function assignOrder(orderId: string, riderId: string): Promise<Del
     throw new Error('Only approved riders can be assigned.');
   }
   order.riderId = riderId;
-  if (order.status === 'unassigned' || order.status === 'cancelled') {
+  if (
+    order.status === 'unassigned' ||
+    order.status === 'claim_pending' ||
+    order.status === 'cancelled'
+  ) {
     order.status = 'assigned';
   }
+  order.updatedAt = new Date().toISOString();
+  save(state);
+  return order;
+}
+
+export async function claimOrder(orderId: string, riderId: string): Promise<DeliveryOrder> {
+  const state = await getState();
+  const order = state.orders.find((o) => o.id === orderId);
+  const rider = state.users.find((u) => u.id === riderId && u.role === 'rider');
+  if (!order) throw new Error('Order not found.');
+  if (!rider) throw new Error('Rider not found.');
+  if (rider.verificationStatus !== 'approved') {
+    throw new Error('Only approved riders can claim jobs.');
+  }
+  if (order.status !== 'unassigned' || order.riderId) {
+    throw new Error('This job is no longer open.');
+  }
+  order.riderId = riderId;
+  order.status = 'claim_pending';
+  order.updatedAt = new Date().toISOString();
+  save(state);
+  return order;
+}
+
+export async function confirmClaim(orderId: string): Promise<DeliveryOrder> {
+  const state = await getState();
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) throw new Error('Order not found.');
+  if (order.status !== 'claim_pending' || !order.riderId) {
+    throw new Error('No pending claim to confirm.');
+  }
+  order.status = 'assigned';
+  order.updatedAt = new Date().toISOString();
+  save(state);
+  return order;
+}
+
+export async function rejectClaim(orderId: string): Promise<DeliveryOrder> {
+  const state = await getState();
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) throw new Error('Order not found.');
+  if (order.status !== 'claim_pending') {
+    throw new Error('No pending claim to reject.');
+  }
+  order.riderId = undefined;
+  order.status = 'unassigned';
   order.updatedAt = new Date().toISOString();
   save(state);
   return order;

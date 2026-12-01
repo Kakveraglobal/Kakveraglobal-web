@@ -2,7 +2,13 @@ export type UserRole = 'rider' | 'admin';
 
 export type VerificationStatus = 'unsubmitted' | 'pending' | 'approved' | 'rejected';
 
-export type OrderStatus = 'unassigned' | 'assigned' | 'picked_up' | 'delivered' | 'cancelled';
+export type OrderStatus =
+  | 'unassigned'
+  | 'claim_pending'
+  | 'assigned'
+  | 'picked_up'
+  | 'delivered'
+  | 'cancelled';
 
 export interface BankDetails {
   bankName: string;

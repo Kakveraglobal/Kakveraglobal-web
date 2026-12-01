@@ -62,7 +62,9 @@ export default function AdminNewOrderPage() {
       </Link>
       <div>
         <h1 className="text-xl font-bold text-gray-900">New order</h1>
-        <p className="text-sm text-gray-600">Create a delivery and optionally assign an approved rider.</p>
+        <p className="text-sm text-gray-600">
+          Create a delivery. Leave it open for any approved rider to claim, or assign someone now.
+        </p>
       </div>
 
       <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
@@ -130,7 +132,7 @@ export default function AdminNewOrderPage() {
               onChange={(e) => setRiderId(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
             >
-              <option value="">Unassigned</option>
+              <option value="">Leave open for riders to claim</option>
               {riders.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.fullName} ({r.phone})

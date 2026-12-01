@@ -38,7 +38,7 @@ create table if not exists public.orders (
   item_description text not null,
   notes text,
   status text not null default 'unassigned'
-    check (status in ('unassigned', 'assigned', 'picked_up', 'delivered', 'cancelled')),
+    check (status in ('unassigned', 'claim_pending', 'assigned', 'picked_up', 'delivered', 'cancelled')),
   rider_id uuid references public.profiles (id) on delete set null,
   created_by_admin_id uuid not null references public.profiles (id),
   payout_amount_ngn numeric(12, 2),
@@ -175,10 +175,29 @@ create trigger protect_profile_updates
 before update on public.profiles
 for each row execute function public.protect_profile_updates();
 
+create or replace function public.is_approved_rider()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid()
+      and p.role = 'rider'
+      and p.verification_status = 'approved'
+  );
+$$;
+
 drop policy if exists orders_select on public.orders;
 create policy orders_select on public.orders
 for select to authenticated
-using (public.is_admin() or rider_id = auth.uid());
+using (
+  public.is_admin()
+  or rider_id = auth.uid()
+  or (status = 'unassigned' and rider_id is null and public.is_approved_rider())
+);
 
 drop policy if exists orders_insert_admin on public.orders;
 create policy orders_insert_admin on public.orders
@@ -188,16 +207,42 @@ with check (public.is_admin() and created_by_admin_id = auth.uid());
 drop policy if exists orders_update on public.orders;
 create policy orders_update on public.orders
 for update to authenticated
-using (public.is_admin() or rider_id = auth.uid())
-with check (public.is_admin() or rider_id = auth.uid());
+using (
+  public.is_admin()
+  or rider_id = auth.uid()
+  or (status = 'unassigned' and rider_id is null and public.is_approved_rider())
+)
+with check (
+  public.is_admin()
+  or rider_id = auth.uid()
+);
 
--- Riders may only advance status on their assigned jobs; admins may edit freely
+-- Riders may claim open jobs or advance status on confirmed jobs
 create or replace function public.protect_order_updates()
 returns trigger
 language plpgsql
 as $$
 begin
-  if public.is_admin() then
+  if auth.uid() is null or public.is_admin() then
+    return new;
+  end if;
+
+  if old.status = 'unassigned'
+    and old.rider_id is null
+    and new.status = 'claim_pending'
+    and new.rider_id = auth.uid()
+    and public.is_approved_rider()
+  then
+    if new.created_by_admin_id is distinct from old.created_by_admin_id
+      or new.reference is distinct from old.reference
+      or new.payout_amount_ngn is distinct from old.payout_amount_ngn
+      or new.payout_marked_paid is distinct from old.payout_marked_paid
+      or new.payout_paid_at is distinct from old.payout_paid_at
+      or new.pickup_address is distinct from old.pickup_address
+      or new.dropoff_address is distinct from old.dropoff_address
+    then
+      raise exception 'Riders cannot change order details while claiming.';
+    end if;
     return new;
   end if;
 

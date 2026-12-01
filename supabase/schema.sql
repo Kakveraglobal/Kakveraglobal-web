@@ -143,12 +143,13 @@ using (id = auth.uid() or public.is_admin())
 with check (id = auth.uid() or public.is_admin());
 
 -- Riders may only move verification to "pending"; admins can approve/reject
+-- Skip checks when auth.uid() is null (SQL Editor / service role / migrations)
 create or replace function public.protect_profile_updates()
 returns trigger
 language plpgsql
 as $$
 begin
-  if public.is_admin() then
+  if auth.uid() is null or public.is_admin() then
     return new;
   end if;
 

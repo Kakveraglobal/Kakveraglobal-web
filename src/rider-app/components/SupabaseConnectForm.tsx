@@ -8,7 +8,7 @@ import {
 
 export default function SupabaseConnectForm() {
   const existing = getSupabaseConfig();
-  const [url, setUrl] = useState(existing?.url ?? 'https://fmwptslgpugkycjlmvbu.supabase.co');
+  const [url, setUrl] = useState(existing?.url ?? '');
   const [anonKey, setAnonKey] = useState(existing?.anonKey ?? '');
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');

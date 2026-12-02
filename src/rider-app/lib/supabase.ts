@@ -61,7 +61,15 @@ function readEnvConfig(): SupabaseConfig | null {
   return { url: normalized, anonKey: anonKey.trim() };
 }
 
+/** Browser-saved connection and local demo mode exist for development only. */
+export const IS_DEV_BUILD = import.meta.env.DEV;
+
 export function getSupabaseConfig(): SupabaseConfig | null {
+  const fromEnv = readEnvConfig();
+  if (fromEnv) return fromEnv;
+
+  if (!IS_DEV_BUILD) return null;
+
   const stored = readStoredConfig();
   if (stored) {
     const normalized = normalizeSupabaseUrl(stored.url);
@@ -69,7 +77,7 @@ export function getSupabaseConfig(): SupabaseConfig | null {
       return { url: normalized, anonKey: stored.anonKey.trim() };
     }
   }
-  return readEnvConfig();
+  return null;
 }
 
 export function isSupabaseConfigured(): boolean {

@@ -161,3 +161,8 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 - `.github/workflows/deploy.yml` — GitHub Pages deploy on `main`
 - `PROJECT_NOTES.md` — this file (session handoff)
 - `SESSION_HANDOFF.md` — short handoff for new chats
+
+## Rider app: production connection (no public connect form)
+- The "Connect Supabase" form and demo accounts only appear in dev (`npm run dev`).
+- Production builds read `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the GitHub Actions build step.
+- Set both as repository **Variables** (Settings > Secrets and variables > Actions > Variables). Without them the live login page shows "temporarily unavailable".

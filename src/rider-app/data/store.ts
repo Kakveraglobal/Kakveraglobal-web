@@ -1,15 +1,18 @@
-import { isSupabaseConfigured } from '../lib/supabase';
+import { IS_DEV_BUILD, isSupabaseConfigured } from '../lib/supabase';
 import * as localStore from './localStore';
 import * as supabaseStore from './supabaseStore';
 
-const api = () => (isSupabaseConfigured() ? supabaseStore : localStore);
+export type DataMode = 'supabase' | 'demo' | 'unconfigured';
 
-export function getDataMode(): 'supabase' | 'demo' {
-  return isSupabaseConfigured() ? 'supabase' : 'demo';
+export function getDataMode(): DataMode {
+  if (isSupabaseConfigured()) return 'supabase';
+  return IS_DEV_BUILD ? 'demo' : 'unconfigured';
 }
 
+const api = () => (getDataMode() === 'demo' ? localStore : supabaseStore);
+
 export const getCurrentUser = (...args: Parameters<typeof localStore.getCurrentUser>) =>
-  api().getCurrentUser(...args);
+  getDataMode() === 'unconfigured' ? Promise.resolve(null) : api().getCurrentUser(...args);
 
 export const login = (...args: Parameters<typeof localStore.login>) => api().login(...args);
 

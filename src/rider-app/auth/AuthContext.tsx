@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { getDataMode } from '../data/store';
+import { getDataMode, type DataMode } from '../data/store';
 import * as store from '../data/store';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import type { AppUser, BankDetails, VerificationStatus } from '../types';
@@ -14,7 +14,7 @@ import type { AppUser, BankDetails, VerificationStatus } from '../types';
 interface AuthContextValue {
   user: AppUser | null;
   loading: boolean;
-  dataMode: 'supabase' | 'demo';
+  dataMode: DataMode;
   refresh: () => Promise<void>;
   login: (phone: string, password: string) => Promise<AppUser>;
   signupRider: (input: { fullName: string; phone: string; password: string }) => Promise<AppUser>;

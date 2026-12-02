@@ -10,6 +10,7 @@ import {
 import SupabaseConnectForm from '../components/SupabaseConnectForm';
 import { getDataMode } from '../data/store';
 import { isValidNgPhone } from '../lib/phone';
+import { IS_DEV_BUILD } from '../lib/supabase';
 
 export default function LoginPage() {
   const { user, loading, login } = useAuth();
@@ -48,10 +49,18 @@ export default function LoginPage() {
         <img src="/logo.png" alt="Kakvera" className="mx-auto mb-3 h-12 w-12 rounded-sm object-cover object-left" />
         <h1 className="text-2xl font-bold text-gray-900">KAKVERA Rider</h1>
         <p className="mt-1 text-sm text-gray-600">Sign in to manage deliveries (Nigeria)</p>
-        <p className="mt-2 text-xs font-medium text-blue-700">
-          {mode === 'supabase' ? 'Connected to Supabase' : 'Local demo mode'}
-        </p>
+        {IS_DEV_BUILD ? (
+          <p className="mt-2 text-xs font-medium text-blue-700">
+            {mode === 'supabase' ? 'Connected to Supabase' : 'Local demo mode'}
+          </p>
+        ) : null}
       </div>
+
+      {mode === 'unconfigured' ? (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          The rider app is temporarily unavailable. Please try again later or contact Kakvera support.
+        </div>
+      ) : null}
 
       <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
         <label className="block text-sm">
@@ -105,13 +114,9 @@ export default function LoginPage() {
             Rider: {DEMO_RIDER_PHONE} / {DEMO_RIDER_PASSWORD}
           </p>
         </div>
-      ) : (
-        <div className="mt-6 rounded-lg border border-blue-100 bg-blue-50/70 p-3 text-xs text-blue-900">
-          Using shared Supabase backend. Sign in with your Kakvera rider/admin account.
-        </div>
-      )}
+      ) : null}
 
-      <SupabaseConnectForm />
+      {IS_DEV_BUILD ? <SupabaseConnectForm /> : null}
 
       <p className="mt-6 text-center text-sm">
         <Link to="/" className="text-gray-500 hover:text-blue-700">

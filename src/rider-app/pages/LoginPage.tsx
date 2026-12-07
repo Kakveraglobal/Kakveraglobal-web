@@ -7,6 +7,7 @@ import {
   DEMO_RIDER_PASSWORD,
   DEMO_RIDER_PHONE,
 } from '../data/seed';
+import PasswordField from '../components/PasswordField';
 import SupabaseConnectForm from '../components/SupabaseConnectForm';
 import { getDataMode } from '../data/store';
 import { isValidNgPhone } from '../lib/phone';
@@ -87,17 +88,12 @@ export default function LoginPage() {
               required
             />
           </label>
-          <label className="block">
-            <span className={label}>Password</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={field}
-              required
-            />
-          </label>
+          <PasswordField
+            label="Password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="current-password"
+          />
           {error ? <p className={alertError}>{error}</p> : null}
           <button type="submit" disabled={busy} className={`w-full ${btnPrimary}`}>
             {busy ? 'Signing in…' : 'Sign in'}

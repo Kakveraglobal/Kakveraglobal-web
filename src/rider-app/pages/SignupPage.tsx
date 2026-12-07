@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import PasswordField from '../components/PasswordField';
 import { isValidNgPhone } from '../lib/phone';
 import { alertError, btnSun, field, label, panel } from '../ui';
 
@@ -80,16 +81,12 @@ export default function SignupPage() {
               required
             />
           </label>
-          <label className="block">
-            <span className={label}>Password</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={field}
-              required
-            />
-          </label>
+          <PasswordField
+            label="Password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+          />
           {error ? <p className={alertError}>{error}</p> : null}
           <button type="submit" disabled={busy} className={`w-full ${btnSun}`}>
             {busy ? 'Creating…' : 'Create rider account'}

@@ -178,3 +178,6 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 - Phone SMS PIN: needs a paid provider (Twilio / Termii / Africa’s Talking, etc.) — ongoing cost per message.
 - Email PIN: mostly free via Supabase email OTP, but we must collect a real email at signup (today auth uses phone→fake email).
 - Alternative: skip contact OTP for now; ID/selfie + admin approve already gates jobs.
+
+## Email PIN
+- Skipped for demo phase. Plan to add Supabase email OTP later as the app grows.

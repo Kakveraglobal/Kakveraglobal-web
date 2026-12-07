@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
+import RiderSetupTip from '../../components/RiderSetupTip';
 import {
   alertError,
   alertOk,
@@ -51,6 +52,8 @@ export default function RiderPayoutPage() {
           Save your Nigerian bank details so ops can pay you. Auto-payout comes later.
         </p>
       </div>
+
+      <RiderSetupTip user={user} />
 
       <form onSubmit={onSubmit} className={`space-y-4 ${panel}`}>
         <label className="block">

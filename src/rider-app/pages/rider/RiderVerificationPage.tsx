@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
+import RiderSetupTip from '../../components/RiderSetupTip';
 import { VerificationBadge } from '../../components/StatusBadge';
 import { readFileAsDataUrl } from '../../lib/files';
 import {
@@ -58,6 +59,8 @@ export default function RiderVerificationPage() {
           Upload a clear photo of your ID and a selfie for admin approval.
         </p>
       </div>
+
+      <RiderSetupTip user={user} />
 
       <div className={panel}>
         <div className="flex flex-wrap items-center gap-2 text-sm">

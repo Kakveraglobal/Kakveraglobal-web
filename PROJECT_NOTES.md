@@ -170,3 +170,11 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 ## Brand: KGS Veygo
 - Rider app renamed to **KGS Veygo** (in-app + nav link).
 - Visual system: Syne + Figtree, ocean/sun/coral/leaf palette, atmospheric login, scoped under `.veygo-app` so marketing site styling is unchanged.
+
+## Rider setup tip
+- Jobs / Verification / Payout show a “Get more rides” tip until ID verification is approved and bank payout details are saved.
+
+## Registration PIN / OTP (decision pending)
+- Phone SMS PIN: needs a paid provider (Twilio / Termii / Africa’s Talking, etc.) — ongoing cost per message.
+- Email PIN: mostly free via Supabase email OTP, but we must collect a real email at signup (today auth uses phone→fake email).
+- Alternative: skip contact OTP for now; ID/selfie + admin approve already gates jobs.

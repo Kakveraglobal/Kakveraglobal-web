@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import RiderSetupTip from '../../components/RiderSetupTip';
 import { OrderStatusBadge, VerificationBadge } from '../../components/StatusBadge';
 import * as store from '../../data/store';
 import type { DeliveryOrder } from '../../types';
@@ -64,6 +65,8 @@ export default function RiderJobsPage() {
           Claim open jobs when you’re free, then wait for admin confirmation before pickup.
         </p>
       </div>
+
+      <RiderSetupTip user={user} />
 
       {status !== 'approved' ? (
         <div className={alertWarn}>

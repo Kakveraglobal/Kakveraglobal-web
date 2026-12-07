@@ -25,10 +25,10 @@
 
 .veygo-shell {
   background:
-    radial-gradient(ellipse 90% 55% at 0% -10%, rgba(255, 107, 74, 0.12), transparent 50%),
-    radial-gradient(ellipse 70% 45% at 100% 0%, rgba(240, 180, 41, 0.16), transparent 48%),
-    radial-gradient(ellipse 55% 40% at 70% 100%, rgba(15, 90, 212, 0.1), transparent 55%),
-    linear-gradient(180deg, #e8f0fb 0%, #f5f8fc 55%, #eef4fb 100%);
+    radial-gradient(ellipse 90% 55% at 0% -10%, rgba(255, 107, 74, 0.2), transparent 50%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(240, 180, 41, 0.28), transparent 48%),
+    radial-gradient(ellipse 55% 45% at 55% 100%, rgba(15, 90, 212, 0.16), transparent 55%),
+    linear-gradient(180deg, #d9e8fb 0%, #f3f7fc 48%, #fff3df 100%);
   background-attachment: fixed;
 }
 

@@ -55,8 +55,11 @@ export default function RiderJobsPage() {
 
   return (
     <div className="space-y-7">
-      <div>
-        <h1 className={pageTitle}>Jobs</h1>
+      <div className="rounded-2xl border border-veygo-sun/40 bg-gradient-to-br from-veygo-sun/25 via-white/70 to-veygo-ocean/10 px-5 py-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-veygo-ocean">
+          KGS Veygo
+        </p>
+        <h1 className={`${pageTitle} mt-1`}>Jobs</h1>
         <p className={pageSub}>
           Claim open jobs when you’re free, then wait for admin confirmation before pickup.
         </p>

@@ -26,12 +26,21 @@ export default function RiderJobsPage() {
 
   const load = useCallback(async () => {
     if (!user) return;
-    const [mine, open] = await Promise.all([
-      store.listOrdersForRider(user.id),
-      user.verificationStatus === 'approved' ? store.listOpenOrders() : Promise.resolve([]),
-    ]);
+    setError('');
+    const mine = await store.listOrdersForRider(user.id);
     setMyJobs(mine);
-    setOpenJobs(open);
+
+    if (user.verificationStatus !== 'approved') {
+      setOpenJobs([]);
+      return;
+    }
+
+    try {
+      setOpenJobs(await store.listOpenOrders());
+    } catch (err) {
+      setOpenJobs([]);
+      setError(err instanceof Error ? err.message : 'Failed to load open jobs.');
+    }
   }, [user]);
 
   useEffect(() => {
@@ -96,7 +105,14 @@ export default function RiderJobsPage() {
         <section className="space-y-3">
           <h2 className={sectionLabel}>Open jobs</h2>
           {openJobs.length === 0 ? (
-            <div className={emptyState}>No open jobs right now. Check back soon.</div>
+            <div className={emptyState}>
+              No open jobs right now. Check back soon.
+              <p className="mt-2 text-xs text-veygo-ink/50">
+                Tip: admin must create an order and choose “Leave open for riders to claim”. If open
+                jobs still never appear, run <code className="font-mono">migration_claim_jobs.sql</code>{' '}
+                in Supabase.
+              </p>
+            </div>
           ) : (
             <ul className="space-y-3">
               {openJobs.map((order, i) => (

@@ -181,3 +181,7 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 
 ## Email PIN
 - Skipped for demo phase. Plan to add Supabase email OTP later as the app grows.
+
+## Open jobs not showing
+- Cause: existing Supabase project still had old RLS (riders only saw orders assigned to them).
+- Fix: run `supabase/migration_claim_jobs.sql` in SQL Editor (adds open-job select policy + `list_open_orders()` RPC).

@@ -308,13 +308,25 @@ export async function listOrdersForRider(riderId: string): Promise<DeliveryOrder
 
 export async function listOpenOrders(): Promise<DeliveryOrder[]> {
   const supabase = getSupabase();
+
+  // Preferred path after migration_claim_jobs.sql (security-definer RPC)
+  const rpc = await supabase.rpc('list_open_orders');
+  if (!rpc.error) {
+    return ((rpc.data as OrderRow[]) ?? []).map(mapOrder);
+  }
+
+  // Fallback: direct select (needs updated orders_select RLS policy)
   const { data, error } = await supabase
     .from('orders')
     .select('*')
     .eq('status', 'unassigned')
     .is('rider_id', null)
     .order('updated_at', { ascending: false });
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(
+      `${error.message} — if open jobs never appear, run supabase/migration_claim_jobs.sql in the Supabase SQL Editor.`
+    );
+  }
   return (data as OrderRow[]).map(mapOrder);
 }
 

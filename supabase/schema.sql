@@ -190,6 +190,26 @@ as $$
   );
 $$;
 
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_approved_rider() to authenticated;
+
+create or replace function public.list_open_orders()
+returns setof public.orders
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.*
+  from public.orders o
+  where o.status = 'unassigned'
+    and o.rider_id is null
+    and public.is_approved_rider()
+  order by o.updated_at desc;
+$$;
+
+grant execute on function public.list_open_orders() to authenticated;
+
 drop policy if exists orders_select on public.orders;
 create policy orders_select on public.orders
 for select to authenticated

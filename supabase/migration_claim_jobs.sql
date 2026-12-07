@@ -1,5 +1,6 @@
 -- Run once in Supabase SQL Editor to enable open-job claiming.
 -- Safe to re-run.
+-- Without this, approved riders cannot SEE open (unassigned) jobs.
 
 -- 1) Allow claim_pending status
 alter table public.orders drop constraint if exists orders_status_check;
@@ -7,7 +8,7 @@ alter table public.orders
   add constraint orders_status_check
   check (status in ('unassigned', 'claim_pending', 'assigned', 'picked_up', 'delivered', 'cancelled'));
 
--- 2) Approved-rider helper
+-- 2) Helpers
 create or replace function public.is_approved_rider()
 returns boolean
 language sql
@@ -22,6 +23,9 @@ as $$
       and p.verification_status = 'approved'
   );
 $$;
+
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_approved_rider() to authenticated;
 
 -- 3) Riders can see open jobs + their own jobs
 drop policy if exists orders_select on public.orders;
@@ -47,7 +51,25 @@ with check (
   or rider_id = auth.uid()
 );
 
--- 5) Allow claim transition in protect_order_updates
+-- 5) Reliable open-job list for approved riders (bypasses select-policy edge cases)
+create or replace function public.list_open_orders()
+returns setof public.orders
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.*
+  from public.orders o
+  where o.status = 'unassigned'
+    and o.rider_id is null
+    and public.is_approved_rider()
+  order by o.updated_at desc;
+$$;
+
+grant execute on function public.list_open_orders() to authenticated;
+
+-- 6) Allow claim transition in protect_order_updates
 create or replace function public.protect_order_updates()
 returns trigger
 language plpgsql

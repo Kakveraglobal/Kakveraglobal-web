@@ -1,3 +1,127 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Veygo (rider app) — scoped so the marketing site keeps its look */
+.veygo-app {
+  --veygo-ink: #0c2340;
+  --veygo-ocean: #0f5ad4;
+  --veygo-sky: #3d8bfd;
+  --veygo-sun: #f0b429;
+  --veygo-coral: #ff6b4a;
+  --veygo-leaf: #0d9f6e;
+  --veygo-mist: #eaf1fb;
+  --veygo-line: #c9d7ec;
+  font-family: Figtree, ui-sans-serif, sans-serif;
+  color: var(--veygo-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.veygo-app .font-display {
+  font-family: Syne, ui-sans-serif, sans-serif;
+}
+
+.veygo-shell {
+  background:
+    radial-gradient(ellipse 90% 55% at 0% -10%, rgba(255, 107, 74, 0.12), transparent 50%),
+    radial-gradient(ellipse 70% 45% at 100% 0%, rgba(240, 180, 41, 0.16), transparent 48%),
+    radial-gradient(ellipse 55% 40% at 70% 100%, rgba(15, 90, 212, 0.1), transparent 55%),
+    linear-gradient(180deg, #e8f0fb 0%, #f5f8fc 55%, #eef4fb 100%);
+  background-attachment: fixed;
+}
+
+.veygo-auth {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 8% 0%, rgba(255, 107, 74, 0.2), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 95% 8%, rgba(240, 180, 41, 0.26), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 40% 100%, rgba(15, 90, 212, 0.18), transparent 55%),
+    linear-gradient(165deg, #d7e6fb 0%, #f3f7fc 48%, #fff4e4 100%);
+}
+
+.veygo-auth::before,
+.veygo-auth::after {
+  content: '';
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(2px);
+  pointer-events: none;
+  animation: veygo-drift 14s ease-in-out infinite;
+}
+
+.veygo-auth::before {
+  width: 18rem;
+  height: 18rem;
+  top: -4rem;
+  right: -3rem;
+  background: rgba(240, 180, 41, 0.28);
+}
+
+.veygo-auth::after {
+  width: 14rem;
+  height: 14rem;
+  bottom: 10%;
+  left: -4rem;
+  background: rgba(15, 90, 212, 0.18);
+  animation-delay: -4s;
+}
+
+@keyframes veygo-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12px, -18px, 0) scale(1.06);
+  }
+}
+
+@keyframes veygo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes veygo-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.veygo-rise {
+  animation: veygo-rise 0.55s ease-out both;
+}
+
+.veygo-rise-delay-1 {
+  animation: veygo-rise 0.55s ease-out 0.08s both;
+}
+
+.veygo-rise-delay-2 {
+  animation: veygo-rise 0.55s ease-out 0.16s both;
+}
+
+.veygo-fade {
+  animation: veygo-fade 0.45s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veygo-auth::before,
+  .veygo-auth::after,
+  .veygo-rise,
+  .veygo-rise-delay-1,
+  .veygo-rise-delay-2,
+  .veygo-fade {
+    animation: none !important;
+  }
+}

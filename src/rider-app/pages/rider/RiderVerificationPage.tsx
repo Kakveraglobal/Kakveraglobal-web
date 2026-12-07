@@ -2,6 +2,15 @@ import React, { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { VerificationBadge } from '../../components/StatusBadge';
 import { readFileAsDataUrl } from '../../lib/files';
+import {
+  alertError,
+  alertOk,
+  btnPrimary,
+  label,
+  pageSub,
+  pageTitle,
+  panel,
+} from '../../ui';
 
 export default function RiderVerificationPage() {
   const { user, submitVerification } = useAuth();
@@ -44,13 +53,15 @@ export default function RiderVerificationPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Verification</h1>
-        <p className="text-sm text-gray-600">Upload a clear photo of your ID and a selfie for admin approval.</p>
+        <h1 className={pageTitle}>Verification</h1>
+        <p className={pageSub}>
+          Upload a clear photo of your ID and a selfie for admin approval.
+        </p>
       </div>
 
-      <div className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
+      <div className={panel}>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-medium text-gray-700">Status:</span>
+          <span className="font-medium text-veygo-ink/70">Status:</span>
           <VerificationBadge status={status} />
         </div>
         {user?.verificationNote ? (
@@ -58,35 +69,35 @@ export default function RiderVerificationPage() {
         ) : null}
 
         {status === 'approved' ? (
-          <p className="mt-4 text-sm text-green-700">You’re approved and can receive delivery jobs.</p>
+          <p className={`mt-4 ${alertOk}`}>You’re approved and can receive delivery jobs.</p>
         ) : (
           <form onSubmit={onSubmit} className="mt-4 space-y-4">
-            <label className="block text-sm">
-              <span className="mb-1 block font-medium text-gray-700">Government ID photo</span>
+            <label className="block">
+              <span className={label}>Government ID photo</span>
               <input
                 type="file"
                 accept="image/*"
                 capture="environment"
                 onChange={(e) => setIdFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-sm"
+                className="block w-full text-sm text-veygo-ink/80 file:mr-3 file:rounded-lg file:border-0 file:bg-veygo-mist file:px-3 file:py-2 file:text-sm file:font-semibold file:text-veygo-ocean"
               />
             </label>
-            <label className="block text-sm">
-              <span className="mb-1 block font-medium text-gray-700">Selfie</span>
+            <label className="block">
+              <span className={label}>Selfie</span>
               <input
                 type="file"
                 accept="image/*"
                 capture="user"
                 onChange={(e) => setSelfieFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-sm"
+                className="block w-full text-sm text-veygo-ink/80 file:mr-3 file:rounded-lg file:border-0 file:bg-veygo-mist file:px-3 file:py-2 file:text-sm file:font-semibold file:text-veygo-ocean"
               />
             </label>
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
-            {ok ? <p className="text-sm text-green-700">{ok}</p> : null}
+            {error ? <p className={alertError}>{error}</p> : null}
+            {ok ? <p className={alertOk}>{ok}</p> : null}
             <button
               type="submit"
               disabled={busy || status === 'pending'}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              className={btnPrimary}
             >
               {status === 'pending' ? 'Waiting for review…' : busy ? 'Submitting…' : 'Submit for approval'}
             </button>

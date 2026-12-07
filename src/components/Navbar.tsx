@@ -64,7 +64,7 @@ const Navbar = () => {
               to="/app"
               className="px-3 py-2 text-sm font-medium text-blue-700 hover:text-blue-900"
             >
-              Rider App
+              KGS Veygo
             </Link>
             <Link
               to="/contact"
@@ -107,7 +107,7 @@ const Navbar = () => {
               className="block px-3 py-2 text-base font-medium text-blue-700 hover:bg-blue-50"
               onClick={() => setIsOpen(false)}
             >
-              Rider App
+              KGS Veygo
             </Link>
             <Link
               to="/contact"

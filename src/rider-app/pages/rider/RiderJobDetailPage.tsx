@@ -5,6 +5,14 @@ import { OrderStatusBadge } from '../../components/StatusBadge';
 import * as store from '../../data/store';
 import { formatNgPhoneDisplay } from '../../lib/phone';
 import type { DeliveryOrder } from '../../types';
+import {
+  alertError,
+  alertOk,
+  backLink,
+  btnLeaf,
+  btnPrimary,
+  panel,
+} from '../../ui';
 
 export default function RiderJobDetailPage() {
   const { orderId } = useParams();
@@ -46,63 +54,67 @@ export default function RiderJobDetailPage() {
   if (!order) {
     return (
       <div className="space-y-3">
-        <Link to="/app/rider" className="text-sm text-blue-700 hover:underline">
+        <Link to="/app/rider" className={backLink}>
           ← Back to jobs
         </Link>
-        <p className="text-sm text-gray-600">{error || 'Loading…'}</p>
+        <p className="text-sm text-veygo-ink/60">{error || 'Loading…'}</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-5">
-      <Link to="/app/rider" className="text-sm text-blue-700 hover:underline">
+      <Link to="/app/rider" className={backLink}>
         ← Back to jobs
       </Link>
 
-      <div className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
+      <div className={panel}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">{order.reference}</h1>
-            <p className="mt-1 text-sm text-gray-600">{order.itemDescription}</p>
+            <h1 className="font-display text-2xl font-bold text-veygo-ink">{order.reference}</h1>
+            <p className="mt-1 text-sm text-veygo-ink/65">{order.itemDescription}</p>
           </div>
           <OrderStatusBadge status={order.status} />
         </div>
 
-        <dl className="mt-5 grid gap-3 text-sm">
-          <div>
-            <dt className="font-medium text-gray-500">Pickup</dt>
-            <dd className="text-gray-900">{order.pickupAddress}</dd>
+        <dl className="mt-6 grid gap-4 text-sm">
+          <div className="rounded-xl bg-veygo-coral/10 px-3.5 py-3">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-veygo-coral">Pickup</dt>
+            <dd className="mt-1 font-medium text-veygo-ink">{order.pickupAddress}</dd>
+          </div>
+          <div className="rounded-xl bg-veygo-ocean/10 px-3.5 py-3">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-veygo-ocean">
+              Drop-off
+            </dt>
+            <dd className="mt-1 font-medium text-veygo-ink">{order.dropoffAddress}</dd>
           </div>
           <div>
-            <dt className="font-medium text-gray-500">Drop-off</dt>
-            <dd className="text-gray-900">{order.dropoffAddress}</dd>
-          </div>
-          <div>
-            <dt className="font-medium text-gray-500">Customer</dt>
-            <dd className="text-gray-900">
+            <dt className="font-medium text-veygo-ink/50">Customer</dt>
+            <dd className="text-veygo-ink">
               {order.customerName} · {formatNgPhoneDisplay(order.customerPhone)}
             </dd>
           </div>
           {order.notes ? (
             <div>
-              <dt className="font-medium text-gray-500">Notes</dt>
-              <dd className="text-gray-900">{order.notes}</dd>
+              <dt className="font-medium text-veygo-ink/50">Notes</dt>
+              <dd className="text-veygo-ink">{order.notes}</dd>
             </div>
           ) : null}
           {typeof order.payoutAmountNgn === 'number' ? (
             <div>
-              <dt className="font-medium text-gray-500">Payout</dt>
-              <dd className="text-gray-900">₦{order.payoutAmountNgn.toLocaleString('en-NG')}</dd>
+              <dt className="font-medium text-veygo-ink/50">Payout</dt>
+              <dd className="font-display text-lg font-bold text-veygo-ink">
+                ₦{order.payoutAmountNgn.toLocaleString('en-NG')}
+              </dd>
             </div>
           ) : null}
         </dl>
 
-        {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
+        {error ? <p className={`mt-4 ${alertError}`}>{error}</p> : null}
 
         <div className="mt-5 flex flex-wrap gap-2">
           {order.status === 'claim_pending' ? (
-            <p className="text-sm font-medium text-purple-800">
+            <p className="rounded-xl bg-veygo-coral/15 px-3 py-2 text-sm font-medium text-[#b53d2a]">
               Waiting for admin to confirm your claim. You can start the job after confirmation.
             </p>
           ) : null}
@@ -111,7 +123,7 @@ export default function RiderJobDetailPage() {
               type="button"
               disabled={busy}
               onClick={() => updateStatus('picked_up')}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              className={btnPrimary}
             >
               Mark picked up
             </button>
@@ -121,13 +133,13 @@ export default function RiderJobDetailPage() {
               type="button"
               disabled={busy}
               onClick={() => updateStatus('delivered')}
-              className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60"
+              className={btnLeaf}
             >
               Mark delivered
             </button>
           ) : null}
           {order.status === 'delivered' ? (
-            <p className="text-sm font-medium text-green-700">This delivery is complete.</p>
+            <p className={alertOk}>This delivery is complete.</p>
           ) : null}
         </div>
       </div>

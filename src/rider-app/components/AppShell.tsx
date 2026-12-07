@@ -1,10 +1,13 @@
 import React from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { btnGhost } from '../ui';
 
 function navClass({ isActive }: { isActive: boolean }) {
-  return `px-3 py-2 text-sm font-medium rounded-md ${
-    isActive ? 'bg-blue-700 text-white' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-800'
+  return `relative whitespace-nowrap px-3 py-2 text-sm font-semibold transition ${
+    isActive
+      ? 'text-veygo-ocean after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-veygo-sun'
+      : 'text-veygo-ink/60 hover:text-veygo-ink'
   }`;
 }
 
@@ -32,30 +35,34 @@ export default function AppShell() {
   const links = user?.role === 'admin' ? adminLinks : riderLinks;
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] text-gray-900">
-      <header className="border-b border-blue-100 bg-white">
+    <div className="veygo-app veygo-shell min-h-screen">
+      <header className="veygo-fade border-b border-veygo-line/70 bg-white/75 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/app" className="flex items-center gap-2">
-            <img src="/logo.png" alt="" className="h-8 w-8 rounded-sm object-cover object-left" />
+          <Link to="/app" className="group flex items-center gap-2.5">
+            <img
+              src="/logo.png"
+              alt=""
+              className="h-9 w-9 rounded-lg object-cover object-left ring-2 ring-veygo-sun/70 transition group-hover:ring-veygo-coral"
+            />
             <div>
-              <div className="text-sm font-bold leading-tight">KAKVERA Rider</div>
-              <div className="text-[11px] font-medium text-blue-700">
-                {user?.role === 'admin' ? 'Admin' : 'Rider'} · Nigeria
+              <div className="font-display text-base font-bold leading-none tracking-tight text-veygo-ink">
+                Veygo
+              </div>
+              <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-veygo-ocean">
+                KGS · {user?.role === 'admin' ? 'Admin' : 'Rider'}
               </div>
             </div>
           </Link>
           <div className="flex items-center gap-2 text-sm">
-            <span className="hidden text-gray-600 sm:inline">{user?.fullName}</span>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
+            <span className="hidden max-w-[10rem] truncate text-veygo-ink/70 sm:inline">
+              {user?.fullName}
+            </span>
+            <button type="button" onClick={onLogout} className={btnGhost}>
               Log out
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-3">
+        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2">
           {links.map((link) => (
             <NavLink key={link.to} to={link.to} end={link.end} className={navClass}>
               {link.label}
@@ -63,7 +70,7 @@ export default function AppShell() {
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main className="veygo-rise mx-auto max-w-5xl px-4 py-6">
         <Outlet />
       </main>
     </div>

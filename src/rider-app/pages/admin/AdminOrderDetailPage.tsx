@@ -5,6 +5,17 @@ import { OrderStatusBadge } from '../../components/StatusBadge';
 import * as store from '../../data/store';
 import { formatNgPhoneDisplay } from '../../lib/phone';
 import type { AppUser, DeliveryOrder } from '../../types';
+import {
+  alertError,
+  backLink,
+  btnDanger,
+  btnGhost,
+  btnLeaf,
+  btnPrimary,
+  field,
+  label,
+  panel,
+} from '../../ui';
 
 export default function AdminOrderDetailPage() {
   const { orderId } = useParams();
@@ -113,47 +124,49 @@ export default function AdminOrderDetailPage() {
   if (!order) {
     return (
       <div className="space-y-3">
-        <Link to="/app/admin" className="text-sm text-blue-700 hover:underline">
+        <Link to="/app/admin" className={backLink}>
           ← Back to orders
         </Link>
-        <p className="text-sm text-gray-600">{error || 'Loading…'}</p>
+        <p className="text-sm text-veygo-ink/60">{error || 'Loading…'}</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-5">
-      <Link to="/app/admin" className="text-sm text-blue-700 hover:underline">
+      <Link to="/app/admin" className={backLink}>
         ← Back to orders
       </Link>
 
-      <div className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
+      <div className={panel}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">{order.reference}</h1>
-            <p className="mt-1 text-sm text-gray-600">{order.itemDescription}</p>
+            <h1 className="font-display text-2xl font-bold text-veygo-ink">{order.reference}</h1>
+            <p className="mt-1 text-sm text-veygo-ink/65">{order.itemDescription}</p>
           </div>
           <OrderStatusBadge status={order.status} />
         </div>
 
         <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="font-medium text-gray-500">Pickup</dt>
-            <dd className="text-gray-900">{order.pickupAddress}</dd>
+          <div className="rounded-xl bg-veygo-coral/10 px-3.5 py-3">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-veygo-coral">Pickup</dt>
+            <dd className="mt-1 font-medium text-veygo-ink">{order.pickupAddress}</dd>
+          </div>
+          <div className="rounded-xl bg-veygo-ocean/10 px-3.5 py-3">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-veygo-ocean">
+              Drop-off
+            </dt>
+            <dd className="mt-1 font-medium text-veygo-ink">{order.dropoffAddress}</dd>
           </div>
           <div>
-            <dt className="font-medium text-gray-500">Drop-off</dt>
-            <dd className="text-gray-900">{order.dropoffAddress}</dd>
-          </div>
-          <div>
-            <dt className="font-medium text-gray-500">Customer</dt>
-            <dd className="text-gray-900">
+            <dt className="font-medium text-veygo-ink/50">Customer</dt>
+            <dd className="text-veygo-ink">
               {order.customerName} · {formatNgPhoneDisplay(order.customerPhone)}
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-gray-500">Rider</dt>
-            <dd className="text-gray-900">
+            <dt className="font-medium text-veygo-ink/50">Rider</dt>
+            <dd className="text-veygo-ink">
               {assignedRider
                 ? `${assignedRider.fullName} (${assignedRider.phone})`
                 : order.status === 'unassigned'
@@ -163,49 +176,41 @@ export default function AdminOrderDetailPage() {
           </div>
           {order.notes ? (
             <div className="sm:col-span-2">
-              <dt className="font-medium text-gray-500">Notes</dt>
-              <dd className="text-gray-900">{order.notes}</dd>
+              <dt className="font-medium text-veygo-ink/50">Notes</dt>
+              <dd className="text-veygo-ink">{order.notes}</dd>
             </div>
           ) : null}
           <div>
-            <dt className="font-medium text-gray-500">Picked up</dt>
-            <dd className="text-gray-900">
+            <dt className="font-medium text-veygo-ink/50">Picked up</dt>
+            <dd className="text-veygo-ink">
               {order.pickedUpAt ? new Date(order.pickedUpAt).toLocaleString() : '—'}
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-gray-500">Delivered</dt>
-            <dd className="text-gray-900">
+            <dt className="font-medium text-veygo-ink/50">Delivered</dt>
+            <dd className="text-veygo-ink">
               {order.deliveredAt ? new Date(order.deliveredAt).toLocaleString() : '—'}
             </dd>
           </div>
         </dl>
 
-        {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
+        {error ? <p className={`mt-4 ${alertError}`}>{error}</p> : null}
 
         {order.status === 'claim_pending' ? (
-          <div className="mt-5 rounded-lg border border-purple-200 bg-purple-50 p-4 text-sm">
-            <p className="font-semibold text-purple-900">
+          <div className="mt-5 rounded-xl border border-veygo-coral/30 bg-veygo-coral/10 p-4 text-sm">
+            <p className="font-semibold text-[#b53d2a]">
               {assignedRider
                 ? `${assignedRider.fullName} claimed this job`
                 : 'A rider claimed this job'}
             </p>
-            <p className="mt-1 text-purple-800">Confirm to assign them, or reject to reopen the job.</p>
+            <p className="mt-1 text-veygo-ink/75">
+              Confirm to assign them, or reject to reopen the job.
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onConfirmClaim}
-                className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-60"
-              >
+              <button type="button" disabled={busy} onClick={onConfirmClaim} className={btnLeaf}>
                 Confirm rider
               </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onRejectClaim}
-                className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
-              >
+              <button type="button" disabled={busy} onClick={onRejectClaim} className={btnDanger}>
                 Reject claim
               </button>
             </div>
@@ -213,13 +218,13 @@ export default function AdminOrderDetailPage() {
         ) : null}
 
         {order.status !== 'delivered' && order.status !== 'cancelled' ? (
-          <div className="mt-5 flex flex-wrap items-end gap-2 border-t border-gray-100 pt-4">
+          <div className="mt-5 flex flex-wrap items-end gap-2 border-t border-veygo-line/70 pt-4">
             <label className="block text-sm">
-              <span className="mb-1 block font-medium text-gray-700">Assign / reassign rider</span>
+              <span className={label}>Assign / reassign rider</span>
               <select
                 value={riderId}
                 onChange={(e) => setRiderId(e.target.value)}
-                className="min-w-[220px] rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                className={`min-w-[220px] ${field}`}
               >
                 <option value="">Select rider</option>
                 {riders.map((r) => (
@@ -233,40 +238,35 @@ export default function AdminOrderDetailPage() {
               type="button"
               disabled={busy || !riderId}
               onClick={onAssign}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              className={btnPrimary}
             >
               Save assignment
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={onCancel}
-              className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
-            >
+            <button type="button" disabled={busy} onClick={onCancel} className={btnDanger}>
               Cancel order
             </button>
           </div>
         ) : null}
 
         {typeof order.payoutAmountNgn === 'number' ? (
-          <div className="mt-5 rounded-lg bg-[#f5f7fb] p-4 text-sm">
-            <div className="font-semibold text-gray-900">
+          <div className="mt-5 rounded-xl bg-veygo-mist/80 p-4 text-sm">
+            <div className="font-display text-base font-bold text-veygo-ink">
               Rider payout: ₦{order.payoutAmountNgn.toLocaleString('en-NG')}
             </div>
             {assignedRider?.bankDetails ? (
-              <div className="mt-2 text-gray-700">
+              <div className="mt-2 text-veygo-ink/80">
                 <div>
                   {assignedRider.bankDetails.bankName} · {assignedRider.bankDetails.accountNumber}
                 </div>
                 <div>{assignedRider.bankDetails.accountName}</div>
               </div>
             ) : (
-              <p className="mt-2 text-gray-600">Rider has not saved bank details yet.</p>
+              <p className="mt-2 text-veygo-ink/60">Rider has not saved bank details yet.</p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               {order.payoutMarkedPaid ? (
                 <>
-                  <span className="rounded-md bg-green-50 px-2 py-1 text-xs font-semibold text-green-800">
+                  <span className="rounded-lg bg-veygo-leaf/15 px-2 py-1 text-xs font-semibold text-veygo-leaf">
                     Marked paid
                     {order.payoutPaidAt ? ` · ${new Date(order.payoutPaidAt).toLocaleString()}` : ''}
                   </span>
@@ -274,7 +274,7 @@ export default function AdminOrderDetailPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => onMarkPaid(false)}
-                    className="text-xs font-semibold text-gray-600 underline"
+                    className={`${btnGhost} text-xs`}
                   >
                     Undo
                   </button>
@@ -284,7 +284,7 @@ export default function AdminOrderDetailPage() {
                   type="button"
                   disabled={busy || order.status !== 'delivered'}
                   onClick={() => onMarkPaid(true)}
-                  className="rounded-lg bg-green-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-800 disabled:opacity-60"
+                  className={btnLeaf}
                 >
                   Mark paid
                 </button>

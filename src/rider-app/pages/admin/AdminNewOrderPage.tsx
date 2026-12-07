@@ -4,6 +4,16 @@ import { useAuth } from '../../auth/AuthContext';
 import * as store from '../../data/store';
 import { isValidNgPhone } from '../../lib/phone';
 import type { AppUser } from '../../types';
+import {
+  alertError,
+  backLink,
+  btnSun,
+  field,
+  label,
+  pageSub,
+  pageTitle,
+  panel,
+} from '../../ui';
 
 export default function AdminNewOrderPage() {
   const { user } = useAuth();
@@ -57,80 +67,80 @@ export default function AdminNewOrderPage() {
 
   return (
     <div className="space-y-5">
-      <Link to="/app/admin" className="text-sm text-blue-700 hover:underline">
+      <Link to="/app/admin" className={backLink}>
         ← Back to orders
       </Link>
       <div>
-        <h1 className="text-xl font-bold text-gray-900">New order</h1>
-        <p className="text-sm text-gray-600">
+        <h1 className={pageTitle}>New order</h1>
+        <p className={pageSub}>
           Create a delivery. Leave it open for any approved rider to claim, or assign someone now.
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Pickup address</span>
+      <form onSubmit={onSubmit} className={`space-y-4 ${panel}`}>
+        <label className="block">
+          <span className={label}>Pickup address</span>
           <input
             value={pickupAddress}
             onChange={(e) => setPickupAddress(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+            className={field}
             required
           />
         </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Drop-off address</span>
+        <label className="block">
+          <span className={label}>Drop-off address</span>
           <input
             value={dropoffAddress}
             onChange={(e) => setDropoffAddress(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+            className={field}
             required
           />
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-gray-700">Customer name</span>
+          <label className="block">
+            <span className={label}>Customer name</span>
             <input
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+              className={field}
               required
             />
           </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-gray-700">Customer phone</span>
+          <label className="block">
+            <span className={label}>Customer phone</span>
             <input
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+              className={field}
               required
             />
           </label>
         </div>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Item description</span>
+        <label className="block">
+          <span className={label}>Item description</span>
           <input
             value={itemDescription}
             onChange={(e) => setItemDescription(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+            className={field}
             required
           />
         </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Notes (optional)</span>
+        <label className="block">
+          <span className={label}>Notes (optional)</span>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+            className={field}
           />
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-gray-700">Assign rider (optional)</span>
+          <label className="block">
+            <span className={label}>Assign rider (optional)</span>
             <select
               value={riderId}
               onChange={(e) => setRiderId(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+              className={field}
             >
               <option value="">Leave open for riders to claim</option>
               {riders.map((r) => (
@@ -140,23 +150,19 @@ export default function AdminNewOrderPage() {
               ))}
             </select>
           </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-gray-700">Rider payout ₦ (optional)</span>
+          <label className="block">
+            <span className={label}>Rider payout ₦ (optional)</span>
             <input
               type="number"
               min={0}
               value={payoutAmountNgn}
               onChange={(e) => setPayoutAmountNgn(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+              className={field}
             />
           </label>
         </div>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-        >
+        {error ? <p className={alertError}>{error}</p> : null}
+        <button type="submit" disabled={busy} className={btnSun}>
           {busy ? 'Creating…' : 'Create order'}
         </button>
       </form>

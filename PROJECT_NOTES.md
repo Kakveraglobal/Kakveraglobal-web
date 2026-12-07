@@ -166,3 +166,7 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 - The "Connect Supabase" form and demo accounts only appear in dev (`npm run dev`).
 - Production builds read `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the GitHub Actions build step.
 - Set both as repository **Variables** (Settings > Secrets and variables > Actions > Variables). Without them the live login page shows "temporarily unavailable".
+
+## Brand: KGS Veygo
+- Rider app renamed to **KGS Veygo** (in-app + nav link).
+- Visual system: Syne + Figtree, ocean/sun/coral/leaf palette, atmospheric login, scoped under `.veygo-app` so marketing site styling is unchanged.

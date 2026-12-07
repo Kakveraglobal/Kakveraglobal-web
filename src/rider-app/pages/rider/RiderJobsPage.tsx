@@ -4,6 +4,17 @@ import { useAuth } from '../../auth/AuthContext';
 import { OrderStatusBadge, VerificationBadge } from '../../components/StatusBadge';
 import * as store from '../../data/store';
 import type { DeliveryOrder } from '../../types';
+import {
+  alertError,
+  alertWarn,
+  btnPrimary,
+  emptyState,
+  jobLink,
+  pageSub,
+  pageTitle,
+  panel,
+  sectionLabel,
+} from '../../ui';
 
 export default function RiderJobsPage() {
   const { user } = useAuth();
@@ -43,16 +54,16 @@ export default function RiderJobsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Jobs</h1>
-        <p className="text-sm text-gray-600">
-          Claim open jobs when available, then wait for admin confirmation before pickup.
+        <h1 className={pageTitle}>Jobs</h1>
+        <p className={pageSub}>
+          Claim open jobs when you’re free, then wait for admin confirmation before pickup.
         </p>
       </div>
 
       {status !== 'approved' ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className={alertWarn}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">Verification:</span>
             <VerificationBadge status={status} />
@@ -64,48 +75,54 @@ export default function RiderJobsPage() {
                 ? `Rejected${user?.verificationNote ? `: ${user.verificationNote}` : ''}. Please resubmit.`
                 : 'Submit your ID and selfie to get approved before taking jobs.'}
           </p>
-          <Link to="/app/rider/verification" className="mt-2 inline-block font-semibold text-blue-800 underline">
+          <Link
+            to="/app/rider/verification"
+            className="mt-3 inline-block font-semibold text-veygo-ocean underline decoration-veygo-sun underline-offset-2"
+          >
             Go to verification
           </Link>
         </div>
       ) : null}
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p className={alertError}>{error}</p> : null}
 
       {status === 'approved' ? (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Open jobs</h2>
+          <h2 className={sectionLabel}>Open jobs</h2>
           {openJobs.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-gray-300 bg-white p-5 text-sm text-gray-600">
-              No open jobs right now. Check back soon.
-            </div>
+            <div className={emptyState}>No open jobs right now. Check back soon.</div>
           ) : (
             <ul className="space-y-3">
-              {openJobs.map((order) => (
+              {openJobs.map((order, i) => (
                 <li
                   key={order.id}
-                  className="rounded-xl border border-blue-100 bg-white p-4 shadow-sm"
+                  className={panel}
+                  style={{ animationDelay: `${Math.min(i, 5) * 0.05}s` }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-semibold text-gray-900">{order.reference}</div>
-                      <div className="mt-1 text-sm text-gray-600">{order.itemDescription}</div>
+                      <div className="font-display text-lg font-bold text-veygo-ink">
+                        {order.reference}
+                      </div>
+                      <div className="mt-1 text-sm text-veygo-ink/65">{order.itemDescription}</div>
                     </div>
                     <OrderStatusBadge status={order.status} />
                   </div>
-                  <div className="mt-3 grid gap-1 text-sm text-gray-700">
+                  <div className="mt-3 grid gap-1.5 text-sm text-veygo-ink/85">
                     <div>
-                      <span className="font-medium">Pickup:</span> {order.pickupAddress}
+                      <span className="font-semibold text-veygo-coral">Pickup</span> ·{' '}
+                      {order.pickupAddress}
                     </div>
                     <div>
-                      <span className="font-medium">Drop-off:</span> {order.dropoffAddress}
+                      <span className="font-semibold text-veygo-ocean">Drop-off</span> ·{' '}
+                      {order.dropoffAddress}
                     </div>
                   </div>
                   <button
                     type="button"
                     disabled={busyId === order.id}
                     onClick={() => onClaim(order.id)}
-                    className="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+                    className={`mt-4 ${btnPrimary}`}
                   >
                     {busyId === order.id ? 'Claiming…' : 'Accept job'}
                   </button>
@@ -117,32 +134,31 @@ export default function RiderJobsPage() {
       ) : null}
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">My jobs</h2>
+        <h2 className={sectionLabel}>My jobs</h2>
         {myJobs.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-gray-300 bg-white p-5 text-sm text-gray-600">
-            No jobs claimed or assigned to you yet.
-          </div>
+          <div className={emptyState}>No jobs claimed or assigned to you yet.</div>
         ) : (
           <ul className="space-y-3">
             {myJobs.map((order) => (
               <li key={order.id}>
-                <Link
-                  to={`/app/rider/jobs/${order.id}`}
-                  className="block rounded-xl border border-blue-100 bg-white p-4 shadow-sm transition hover:border-blue-300"
-                >
+                <Link to={`/app/rider/jobs/${order.id}`} className={jobLink}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="font-semibold text-gray-900">{order.reference}</div>
-                      <div className="mt-1 text-sm text-gray-600">{order.itemDescription}</div>
+                      <div className="font-display text-lg font-bold text-veygo-ink">
+                        {order.reference}
+                      </div>
+                      <div className="mt-1 text-sm text-veygo-ink/65">{order.itemDescription}</div>
                     </div>
                     <OrderStatusBadge status={order.status} />
                   </div>
-                  <div className="mt-3 grid gap-1 text-sm text-gray-700">
+                  <div className="mt-3 grid gap-1.5 text-sm text-veygo-ink/85">
                     <div>
-                      <span className="font-medium">Pickup:</span> {order.pickupAddress}
+                      <span className="font-semibold text-veygo-coral">Pickup</span> ·{' '}
+                      {order.pickupAddress}
                     </div>
                     <div>
-                      <span className="font-medium">Drop-off:</span> {order.dropoffAddress}
+                      <span className="font-semibold text-veygo-ocean">Drop-off</span> ·{' '}
+                      {order.dropoffAddress}
                     </div>
                   </div>
                 </Link>

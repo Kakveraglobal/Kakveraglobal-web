@@ -11,6 +11,7 @@ import SupabaseConnectForm from '../components/SupabaseConnectForm';
 import { getDataMode } from '../data/store';
 import { isValidNgPhone } from '../lib/phone';
 import { IS_DEV_BUILD } from '../lib/supabase';
+import { alertError, alertWarn, btnPrimary, field, label, panel } from '../ui';
 
 export default function LoginPage() {
   const { user, loading, login } = useAuth();
@@ -44,85 +45,92 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <div className="mb-8 text-center">
-        <img src="/logo.png" alt="Kakvera" className="mx-auto mb-3 h-12 w-12 rounded-sm object-cover object-left" />
-        <h1 className="text-2xl font-bold text-gray-900">KAKVERA Rider</h1>
-        <p className="mt-1 text-sm text-gray-600">Sign in to manage deliveries (Nigeria)</p>
-        {IS_DEV_BUILD ? (
-          <p className="mt-2 text-xs font-medium text-blue-700">
-            {mode === 'supabase' ? 'Connected to Supabase' : 'Local demo mode'}
+    <div className="veygo-app veygo-auth flex min-h-screen flex-col justify-center px-4 py-12">
+      <div className="relative z-10 mx-auto w-full max-w-md">
+        <div className="veygo-rise mb-8 text-center">
+          <img
+            src="/logo.png"
+            alt="Kakvera"
+            className="mx-auto mb-4 h-14 w-14 rounded-xl object-cover object-left ring-2 ring-veygo-sun"
+          />
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-veygo-ocean">KGS</p>
+          <h1 className="font-display mt-1 text-4xl font-extrabold tracking-tight text-veygo-ink sm:text-5xl">
+            Veygo
+          </h1>
+          <p className="mt-2 text-sm font-medium text-veygo-ink/70">
+            Rider app · Deliveries across Nigeria
           </p>
+          {IS_DEV_BUILD ? (
+            <p className="mt-2 text-xs font-medium text-veygo-ocean">
+              {mode === 'supabase' ? 'Connected to Supabase' : 'Local demo mode'}
+            </p>
+          ) : null}
+        </div>
+
+        {mode === 'unconfigured' ? (
+          <div className={`veygo-rise-delay-1 mb-4 ${alertWarn}`}>
+            Veygo is temporarily unavailable. Please try again later or contact Kakvera support.
+          </div>
         ) : null}
+
+        <form onSubmit={onSubmit} className={`veygo-rise-delay-1 space-y-4 ${panel}`}>
+          <label className="block">
+            <span className={label}>Phone number</span>
+            <input
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0801 234 5678"
+              className={field}
+              required
+            />
+          </label>
+          <label className="block">
+            <span className={label}>Password</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={field}
+              required
+            />
+          </label>
+          {error ? <p className={alertError}>{error}</p> : null}
+          <button type="submit" disabled={busy} className={`w-full ${btnPrimary}`}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+
+        <p className="veygo-rise-delay-2 mt-5 text-center text-sm text-veygo-ink/70">
+          New rider?{' '}
+          <Link to="/app/signup" className="font-semibold text-veygo-ocean hover:underline">
+            Create account
+          </Link>
+        </p>
+
+        {mode === 'demo' ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-veygo-line bg-white/60 p-3 text-xs text-veygo-ink/70">
+            <p className="font-semibold text-veygo-ink">Demo accounts (this browser only)</p>
+            <p className="mt-1">
+              Admin: {DEMO_ADMIN_PHONE} / {DEMO_ADMIN_PASSWORD}
+            </p>
+            <p>
+              Rider: {DEMO_RIDER_PHONE} / {DEMO_RIDER_PASSWORD}
+            </p>
+          </div>
+        ) : null}
+
+        {IS_DEV_BUILD ? <SupabaseConnectForm /> : null}
+
+        <p className="mt-8 text-center text-sm">
+          <Link to="/" className="text-veygo-ink/50 transition hover:text-veygo-ocean">
+            ← Back to Kakvera website
+          </Link>
+        </p>
       </div>
-
-      {mode === 'unconfigured' ? (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          The rider app is temporarily unavailable. Please try again later or contact Kakvera support.
-        </div>
-      ) : null}
-
-      <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Phone number</span>
-          <input
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="0801 234 5678"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
-            required
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Password</span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
-            required
-          />
-        </label>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-        >
-          {busy ? 'Signing in…' : 'Sign in'}
-        </button>
-      </form>
-
-      <p className="mt-4 text-center text-sm text-gray-600">
-        New rider?{' '}
-        <Link to="/app/signup" className="font-semibold text-blue-700 hover:underline">
-          Create account
-        </Link>
-      </p>
-
-      {mode === 'demo' ? (
-        <div className="mt-6 rounded-lg border border-dashed border-gray-300 bg-white/70 p-3 text-xs text-gray-600">
-          <p className="font-semibold text-gray-800">Demo accounts (this browser only)</p>
-          <p className="mt-1">
-            Admin: {DEMO_ADMIN_PHONE} / {DEMO_ADMIN_PASSWORD}
-          </p>
-          <p>
-            Rider: {DEMO_RIDER_PHONE} / {DEMO_RIDER_PASSWORD}
-          </p>
-        </div>
-      ) : null}
-
-      {IS_DEV_BUILD ? <SupabaseConnectForm /> : null}
-
-      <p className="mt-6 text-center text-sm">
-        <Link to="/" className="text-gray-500 hover:text-blue-700">
-          ← Back to website
-        </Link>
-      </p>
     </div>
   );
 }

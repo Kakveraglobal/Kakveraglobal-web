@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
+import {
+  alertError,
+  alertOk,
+  btnPrimary,
+  field,
+  label,
+  pageSub,
+  pageTitle,
+  panel,
+} from '../../ui';
 
 export default function RiderPayoutPage() {
   const { user, saveBankDetails } = useAuth();
@@ -36,49 +46,45 @@ export default function RiderPayoutPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Payout account</h1>
-        <p className="text-sm text-gray-600">
+        <h1 className={pageTitle}>Payout account</h1>
+        <p className={pageSub}>
           Save your Nigerian bank details so ops can pay you. Auto-payout comes later.
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Bank name</span>
+      <form onSubmit={onSubmit} className={`space-y-4 ${panel}`}>
+        <label className="block">
+          <span className={label}>Bank name</span>
           <input
             value={bankName}
             onChange={(e) => setBankName(e.target.value)}
             placeholder="e.g. GTBank"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+            className={field}
             required
           />
         </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Account name</span>
+        <label className="block">
+          <span className={label}>Account name</span>
           <input
             value={accountName}
             onChange={(e) => setAccountName(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+            className={field}
             required
           />
         </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-medium text-gray-700">Account number</span>
+        <label className="block">
+          <span className={label}>Account number</span>
           <input
             inputMode="numeric"
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+            className={field}
             required
           />
         </label>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        {ok ? <p className="text-sm text-green-700">{ok}</p> : null}
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-        >
+        {error ? <p className={alertError}>{error}</p> : null}
+        {ok ? <p className={alertOk}>{ok}</p> : null}
+        <button type="submit" disabled={busy} className={btnPrimary}>
           {busy ? 'Saving…' : 'Save account'}
         </button>
       </form>

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { IDLE_LOGOUT_FLAG } from '../auth/useIdleLogout';
 import {
   DEMO_ADMIN_PASSWORD,
   DEMO_ADMIN_PHONE,
@@ -21,7 +22,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [idleNotice, setIdleNotice] = useState(false);
   const mode = getDataMode();
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(IDLE_LOGOUT_FLAG) === '1') {
+        sessionStorage.removeItem(IDLE_LOGOUT_FLAG);
+        setIdleNotice(true);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   if (!loading && user) {
     return <Navigate to={user.role === 'admin' ? '/app/admin' : '/app/rider'} replace />;
@@ -67,6 +80,12 @@ export default function LoginPage() {
             </p>
           ) : null}
         </div>
+
+        {idleNotice ? (
+          <div className={`veygo-rise-delay-1 mb-4 ${alertWarn}`}>
+            You were signed out after 10 minutes of inactivity. Sign in again to continue.
+          </div>
+        ) : null}
 
         {mode === 'unconfigured' ? (
           <div className={`veygo-rise-delay-1 mb-4 ${alertWarn}`}>

@@ -10,6 +10,7 @@ import { getDataMode, type DataMode } from '../data/store';
 import * as store from '../data/store';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
 import type { AppUser, BankDetails, VerificationStatus } from '../types';
+import { useIdleLogout } from './useIdleLogout';
 
 interface AuthContextValue {
   user: AppUser | null;
@@ -44,6 +45,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const current = await store.getCurrentUser();
     setUser(current);
   }, []);
+
+  const logout = useCallback(async () => {
+    await store.logout();
+    setUser(null);
+  }, []);
+
+  useIdleLogout(Boolean(user), () => {
+    void logout();
+  });
 
   useEffect(() => {
     let alive = true;
@@ -98,10 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(next);
         return next;
       },
-      logout: async () => {
-        await store.logout();
-        setUser(null);
-      },
+      logout,
       submitVerification: async (input) => {
         if (!user) throw new Error('Not signed in.');
         const next = await store.submitVerification({ userId: user.id, ...input });
@@ -117,7 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await refresh();
       },
     }),
-    [user, loading, dataMode, refresh]
+    [user, loading, dataMode, refresh, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

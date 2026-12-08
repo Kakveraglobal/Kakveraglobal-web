@@ -185,3 +185,6 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 ## Open jobs not showing
 - Cause: existing Supabase project still had old RLS (riders only saw orders assigned to them).
 - Fix: run `supabase/migration_claim_jobs.sql` in SQL Editor (adds open-job select policy + `list_open_orders()` RPC).
+
+## Idle logout
+- Signed-in users are logged out after **10 minutes** of no mouse/keyboard/touch activity (also checked when returning to the tab).

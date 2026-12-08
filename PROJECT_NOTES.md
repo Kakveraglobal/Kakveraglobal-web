@@ -195,3 +195,8 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 - Offline banner when disconnected
 - Confirm dialogs for cancel order, reject claim, reject rider, mark delivered
 - Actionable empty states
+
+## Publish path
+- No new domain required for v1: Veygo lives at `www.kakveraglobal.com/app` on the same GitHub Pages site.
+- Optional later: subdomain (e.g. `app.` / `riders.`) + DNS + separate deploy.
+- Our Brands now features KGS Veygo (Kakvera Style / Partner Shop placeholders removed).

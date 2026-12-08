@@ -1,30 +1,44 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import EmptyState from '../../components/EmptyState';
+import RefreshButton from '../../components/RefreshButton';
 import { OrderStatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import * as store from '../../data/store';
 import type { AppUser, DeliveryOrder } from '../../types';
-import {
-  alertError,
-  btnSun,
-  emptyState,
-  jobLink,
-  pageSub,
-  pageTitle,
-} from '../../ui';
+import { alertError, btnSun, jobLink, pageSub, pageTitle } from '../../ui';
 
 export default function AdminOrdersPage() {
+  const toast = useToast();
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [riders, setRiders] = useState<AppUser[]>([]);
   const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    const [o, r] = await Promise.all([store.listOrders(), store.listRiders()]);
+    setOrders(o);
+    setRiders(r);
+  }, []);
 
   useEffect(() => {
-    Promise.all([store.listOrders(), store.listRiders()])
-      .then(([o, r]) => {
-        setOrders(o);
-        setRiders(r);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load.'));
-  }, []);
+    load().catch((err) => setError(err instanceof Error ? err.message : 'Failed to load.'));
+  }, [load]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    setError('');
+    try {
+      await load();
+      toast.success('Orders updated');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not refresh.';
+      setError(message);
+      toast.error(message);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const riderName = (order: { riderId?: string; status: string }) => {
     if (order.riderId) return riders.find((r) => r.id === order.riderId)?.fullName ?? 'Rider';
@@ -39,15 +53,23 @@ export default function AdminOrdersPage() {
           <h1 className={pageTitle}>Orders</h1>
           <p className={pageSub}>Track pickup, drop-off, and delivery status by order.</p>
         </div>
-        <Link to="/app/admin/orders/new" className={btnSun}>
-          New order
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <RefreshButton onRefresh={onRefresh} busy={refreshing} />
+          <Link to="/app/admin/orders/new" className={btnSun}>
+            New order
+          </Link>
+        </div>
       </div>
 
       {error ? <p className={alertError}>{error}</p> : null}
 
       {orders.length === 0 ? (
-        <div className={emptyState}>No orders yet. Create one to assign a rider.</div>
+        <EmptyState
+          title="No orders yet"
+          message="Create a delivery and leave it open for riders to claim, or assign someone directly."
+          actionLabel="Create first order"
+          actionTo="/app/admin/orders/new"
+        />
       ) : (
         <ul className="space-y-3">
           {orders.map((order) => (

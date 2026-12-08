@@ -1,6 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
+import { useConfirm } from '../../components/ConfirmDialog';
+import EmptyState from '../../components/EmptyState';
+import RefreshButton from '../../components/RefreshButton';
 import { VerificationBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import * as store from '../../data/store';
 import { formatNgPhoneDisplay } from '../../lib/phone';
 import type { AppUser } from '../../types';
@@ -8,7 +12,6 @@ import {
   alertError,
   btnDanger,
   btnLeaf,
-  emptyState,
   field,
   pageSub,
   pageTitle,
@@ -17,28 +20,59 @@ import {
 
 export default function AdminRidersPage() {
   const { setVerificationStatus } = useAuth();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [riders, setRiders] = useState<AppUser[]>([]);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [rejectNotes, setRejectNotes] = useState<Record<string, string>>({});
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const list = await store.listRiders();
     setRiders(list);
-  };
+  }, []);
 
   useEffect(() => {
     load().catch((err) => setError(err instanceof Error ? err.message : 'Failed to load riders.'));
-  }, []);
+  }, [load]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    setError('');
+    try {
+      await load();
+      toast.success('Riders updated');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not refresh.';
+      setError(message);
+      toast.error(message);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const act = async (riderId: string, status: 'approved' | 'rejected') => {
+    if (status === 'rejected') {
+      const ok = await confirm({
+        title: 'Reject this rider?',
+        message: 'They can resubmit ID and selfie afterward.',
+        confirmLabel: 'Reject',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+
     setBusyId(riderId);
     setError('');
     try {
       await setVerificationStatus(riderId, status, status === 'rejected' ? rejectNotes[riderId] : undefined);
       await load();
+      toast.success(status === 'approved' ? 'Rider approved' : 'Rider rejected');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed.');
+      const message = err instanceof Error ? err.message : 'Update failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusyId(null);
     }
@@ -46,15 +80,23 @@ export default function AdminRidersPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className={pageTitle}>Riders</h1>
-        <p className={pageSub}>Review ID/selfie submissions and approve riders.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className={pageTitle}>Riders</h1>
+          <p className={pageSub}>Review ID/selfie submissions and approve riders.</p>
+        </div>
+        <RefreshButton onRefresh={onRefresh} busy={refreshing} />
       </div>
 
       {error ? <p className={alertError}>{error}</p> : null}
 
       {riders.length === 0 ? (
-        <div className={emptyState}>No riders yet.</div>
+        <EmptyState
+          title="No riders yet"
+          message="When riders sign up in Veygo, they’ll appear here for verification review."
+          actionLabel="Refresh list"
+          onAction={() => void onRefresh()}
+        />
       ) : (
         <ul className="space-y-4">
           {riders.map((rider) => {

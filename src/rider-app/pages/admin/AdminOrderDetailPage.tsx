@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { OrderStatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import * as store from '../../data/store';
 import { formatNgPhoneDisplay } from '../../lib/phone';
 import type { AppUser, DeliveryOrder } from '../../types';
@@ -20,6 +22,8 @@ import {
 export default function AdminOrderDetailPage() {
   const { orderId } = useParams();
   const { user } = useAuth();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [order, setOrder] = useState<DeliveryOrder | null>(null);
   const [riders, setRiders] = useState<AppUser[]>([]);
   const [riderId, setRiderId] = useState('');
@@ -57,8 +61,11 @@ export default function AdminOrderDetailPage() {
     try {
       const next = await store.assignOrder(order.id, riderId);
       setOrder(next);
+      toast.success('Rider assignment saved');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Assign failed.');
+      const message = err instanceof Error ? err.message : 'Assign failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -71,8 +78,11 @@ export default function AdminOrderDetailPage() {
     try {
       const next = await store.confirmClaim(order.id);
       setOrder(next);
+      toast.success('Claim confirmed');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Confirm failed.');
+      const message = err instanceof Error ? err.message : 'Confirm failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -80,14 +90,25 @@ export default function AdminOrderDetailPage() {
 
   const onRejectClaim = async () => {
     if (!order) return;
+    const ok = await confirm({
+      title: 'Reject this claim?',
+      message: 'The job will reopen so other riders can accept it.',
+      confirmLabel: 'Reject claim',
+      danger: true,
+    });
+    if (!ok) return;
+
     setBusy(true);
     setError('');
     try {
       const next = await store.rejectClaim(order.id);
       setOrder(next);
       setRiderId('');
+      toast.success('Claim rejected — job is open again');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Reject failed.');
+      const message = err instanceof Error ? err.message : 'Reject failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -100,8 +121,11 @@ export default function AdminOrderDetailPage() {
     try {
       const next = await store.markPayoutPaid(order.id, paid);
       setOrder(next);
+      toast.success(paid ? 'Marked as paid' : 'Payment mark undone');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed.');
+      const message = err instanceof Error ? err.message : 'Update failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -109,13 +133,24 @@ export default function AdminOrderDetailPage() {
 
   const onCancel = async () => {
     if (!order || !user) return;
+    const ok = await confirm({
+      title: 'Cancel this order?',
+      message: 'Riders will no longer be able to work this delivery.',
+      confirmLabel: 'Cancel order',
+      danger: true,
+    });
+    if (!ok) return;
+
     setBusy(true);
     setError('');
     try {
       const next = await store.updateOrderStatus(order.id, 'cancelled', user.id);
       setOrder(next);
+      toast.success('Order cancelled');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Cancel failed.');
+      const message = err instanceof Error ? err.message : 'Cancel failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }

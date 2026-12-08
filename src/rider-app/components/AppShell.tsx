@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import OfflineBanner from './OfflineBanner';
 import { btnGhost } from '../ui';
 
 function navClass({ isActive }: { isActive: boolean }) {
@@ -36,6 +37,7 @@ export default function AppShell() {
 
   return (
     <div className="veygo-app veygo-shell min-h-screen">
+      <OfflineBanner />
       <header className="veygo-fade border-b border-veygo-line/70 bg-white/75 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <Link to="/app" className="group flex items-center gap-2.5">

@@ -188,3 +188,10 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 
 ## Idle logout
 - Signed-in users are logged out after **10 minutes** of no mouse/keyboard/touch activity (also checked when returning to the tab).
+
+## UX polish (batch 1)
+- Refresh on Jobs / Orders / Riders
+- Toast feedback for claim, approve, status, payout, create order
+- Offline banner when disconnected
+- Confirm dialogs for cancel order, reject claim, reject rider, mark delivered
+- Actionable empty states

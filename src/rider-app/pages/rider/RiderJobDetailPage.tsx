@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { OrderStatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import * as store from '../../data/store';
 import { formatNgPhoneDisplay } from '../../lib/phone';
 import type { DeliveryOrder } from '../../types';
@@ -17,6 +19,8 @@ import {
 export default function RiderJobDetailPage() {
   const { orderId } = useParams();
   const { user } = useAuth();
+  const toast = useToast();
+  const confirm = useConfirm();
   const [order, setOrder] = useState<DeliveryOrder | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,13 +43,31 @@ export default function RiderJobDetailPage() {
 
   const updateStatus = async (status: 'picked_up' | 'delivered') => {
     if (!order || !user) return;
+
+    if (status === 'delivered') {
+      const ok = await confirm({
+        title: 'Mark as delivered?',
+        message: 'Only confirm if the parcel has been handed to the customer.',
+        confirmLabel: 'Yes, delivered',
+      });
+      if (!ok) return;
+    }
+
+    if (!navigator.onLine) {
+      toast.error('You’re offline. Reconnect to update this job.');
+      return;
+    }
+
     setBusy(true);
     setError('');
     try {
       const next = await store.updateOrderStatus(order.id, status, user.id);
       setOrder(next);
+      toast.success(status === 'picked_up' ? 'Marked as picked up' : 'Delivery marked complete');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed.');
+      const message = err instanceof Error ? err.message : 'Update failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }

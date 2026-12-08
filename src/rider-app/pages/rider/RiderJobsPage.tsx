@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import EmptyState from '../../components/EmptyState';
+import RefreshButton from '../../components/RefreshButton';
 import RiderSetupTip from '../../components/RiderSetupTip';
 import { OrderStatusBadge, VerificationBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import * as store from '../../data/store';
 import type { DeliveryOrder } from '../../types';
 import {
   alertError,
   alertWarn,
   btnPrimary,
-  emptyState,
   jobLink,
   pageSub,
   pageTitle,
@@ -19,10 +21,12 @@ import {
 
 export default function RiderJobsPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const [myJobs, setMyJobs] = useState<DeliveryOrder[]>([]);
   const [openJobs, setOpenJobs] = useState<DeliveryOrder[]>([]);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -47,17 +51,36 @@ export default function RiderJobsPage() {
     load().catch((err) => setError(err instanceof Error ? err.message : 'Failed to load jobs.'));
   }, [load]);
 
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await load();
+      toast.success('Jobs updated');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not refresh.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const status = user?.verificationStatus ?? 'unsubmitted';
 
   const onClaim = async (orderId: string) => {
     if (!user) return;
+    if (!navigator.onLine) {
+      toast.error('You’re offline. Reconnect to claim a job.');
+      return;
+    }
     setBusyId(orderId);
     setError('');
     try {
       await store.claimOrder(orderId, user.id);
       await load();
+      toast.success('Job claimed — waiting for admin confirmation');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not claim job.');
+      const message = err instanceof Error ? err.message : 'Could not claim job.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusyId(null);
     }
@@ -66,13 +89,18 @@ export default function RiderJobsPage() {
   return (
     <div className="space-y-7">
       <div className="rounded-2xl border border-veygo-sun/40 bg-gradient-to-br from-veygo-sun/25 via-white/70 to-veygo-ocean/10 px-5 py-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-veygo-ocean">
-          KGS Veygo
-        </p>
-        <h1 className={`${pageTitle} mt-1`}>Jobs</h1>
-        <p className={pageSub}>
-          Claim open jobs when you’re free, then wait for admin confirmation before pickup.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-veygo-ocean">
+              KGS Veygo
+            </p>
+            <h1 className={`${pageTitle} mt-1`}>Jobs</h1>
+            <p className={pageSub}>
+              Claim open jobs when you’re free, then wait for admin confirmation before pickup.
+            </p>
+          </div>
+          <RefreshButton onRefresh={onRefresh} busy={refreshing} />
+        </div>
       </div>
 
       <RiderSetupTip user={user} />
@@ -105,14 +133,12 @@ export default function RiderJobsPage() {
         <section className="space-y-3">
           <h2 className={sectionLabel}>Open jobs</h2>
           {openJobs.length === 0 ? (
-            <div className={emptyState}>
-              No open jobs right now. Check back soon.
-              <p className="mt-2 text-xs text-veygo-ink/50">
-                Tip: admin must create an order and choose “Leave open for riders to claim”. If open
-                jobs still never appear, run <code className="font-mono">migration_claim_jobs.sql</code>{' '}
-                in Supabase.
-              </p>
-            </div>
+            <EmptyState
+              title="No open jobs right now"
+              message="Check back soon, or tap Refresh after ops posts a new delivery. Open jobs only appear when admin chooses “Leave open for riders to claim”."
+              actionLabel="Refresh jobs"
+              onAction={() => void onRefresh()}
+            />
           ) : (
             <ul className="space-y-3">
               {openJobs.map((order, i) => (
@@ -158,7 +184,16 @@ export default function RiderJobsPage() {
       <section className="space-y-3">
         <h2 className={sectionLabel}>My jobs</h2>
         {myJobs.length === 0 ? (
-          <div className={emptyState}>No jobs claimed or assigned to you yet.</div>
+          <EmptyState
+            title="No jobs yet"
+            message={
+              status === 'approved'
+                ? 'When you claim an open job or admin assigns you one, it will show here.'
+                : 'Finish verification first so you can claim open jobs.'
+            }
+            actionLabel={status === 'approved' ? undefined : 'Go to verification'}
+            actionTo={status === 'approved' ? undefined : '/app/rider/verification'}
+          />
         ) : (
           <ul className="space-y-3">
             {myJobs.map((order) => (

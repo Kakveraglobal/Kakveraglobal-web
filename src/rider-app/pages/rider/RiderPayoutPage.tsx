@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import RiderSetupTip from '../../components/RiderSetupTip';
+import { useToast } from '../../components/ToastProvider';
 import {
   alertError,
   alertOk,
@@ -14,6 +15,7 @@ import {
 
 export default function RiderPayoutPage() {
   const { user, saveBankDetails } = useAuth();
+  const toast = useToast();
   const [bankName, setBankName] = useState(user?.bankDetails?.bankName ?? '');
   const [accountName, setAccountName] = useState(user?.bankDetails?.accountName ?? '');
   const [accountNumber, setAccountNumber] = useState(user?.bankDetails?.accountNumber ?? '');
@@ -33,12 +35,19 @@ export default function RiderPayoutPage() {
       setError('Enter a 10-digit NUBAN account number.');
       return;
     }
+    if (!navigator.onLine) {
+      toast.error('You’re offline. Reconnect to save payout details.');
+      return;
+    }
     setBusy(true);
     try {
       await saveBankDetails({ bankName, accountName, accountNumber });
       setOk('Payout account saved. Admin can use this to pay you.');
+      toast.success('Payout account saved');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed.');
+      const message = err instanceof Error ? err.message : 'Save failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }

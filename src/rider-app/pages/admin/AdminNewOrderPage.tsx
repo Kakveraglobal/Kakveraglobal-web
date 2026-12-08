@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import { useToast } from '../../components/ToastProvider';
 import * as store from '../../data/store';
 import { isValidNgPhone } from '../../lib/phone';
 import type { AppUser } from '../../types';
@@ -17,6 +18,7 @@ import {
 
 export default function AdminNewOrderPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const [riders, setRiders] = useState<AppUser[]>([]);
   const [pickupAddress, setPickupAddress] = useState('');
@@ -57,9 +59,12 @@ export default function AdminNewOrderPage() {
         riderId: riderId || undefined,
         payoutAmountNgn: payoutAmountNgn ? Number(payoutAmountNgn) : undefined,
       });
+      toast.success(riderId ? 'Order created and assigned' : 'Open order created');
       navigate(`/app/admin/orders/${order.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create order.');
+      const message = err instanceof Error ? err.message : 'Could not create order.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }

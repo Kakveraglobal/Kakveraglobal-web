@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import RiderSetupTip from '../../components/RiderSetupTip';
 import { VerificationBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastProvider';
 import { readFileAsDataUrl } from '../../lib/files';
 import {
   alertError,
@@ -15,6 +16,7 @@ import {
 
 export default function RiderVerificationPage() {
   const { user, submitVerification } = useAuth();
+  const toast = useToast();
   const [idFile, setIdFile] = useState<File | null>(null);
   const [selfieFile, setSelfieFile] = useState<File | null>(null);
   const [error, setError] = useState('');
@@ -31,6 +33,10 @@ export default function RiderVerificationPage() {
       setError('Upload both ID and selfie photos.');
       return;
     }
+    if (!navigator.onLine) {
+      toast.error('You’re offline. Reconnect to submit verification.');
+      return;
+    }
     setBusy(true);
     try {
       const id = await readFileAsDataUrl(idFile);
@@ -42,10 +48,13 @@ export default function RiderVerificationPage() {
         selfieDataUrl: selfie.dataUrl,
       });
       setOk('Submitted. Admin will review and approve.');
+      toast.success('Verification submitted for review');
       setIdFile(null);
       setSelfieFile(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Submit failed.');
+      const message = err instanceof Error ? err.message : 'Submit failed.';
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }

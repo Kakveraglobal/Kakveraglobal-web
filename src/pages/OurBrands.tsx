@@ -85,18 +85,18 @@ const OurBrands = () => {
               </div>
 
               <p className="text-lg text-gray-600 mb-6 leading-relaxed">
-                Veygo helps Kakvera riders claim jobs, update delivery status, and share payout
-                details — while ops create orders, approve riders, and confirm claims from one place.
+                Veygo helps Kakvera riders claim delivery jobs, update pickup and drop-off status,
+                and share payout details — all from their phone.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
                 {[
-                  'Open job claiming for approved riders',
+                  'Claim open delivery jobs when available',
                   'Pickup and delivery status updates',
-                  'ID verification and admin approval',
-                  'Bank details for manual payouts',
+                  'Simple ID verification for riders',
+                  'Save bank details for payouts',
                   'Works on phone as a web app (PWA)',
-                  'Admin tools for orders and riders',
+                  'Built for deliveries across Nigeria',
                 ].map((feature) => (
                   <div key={feature} className="flex items-start space-x-2">
                     <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />

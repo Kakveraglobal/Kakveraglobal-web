@@ -205,3 +205,7 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 - Admin can **Hide from riders / Show to riders** on open (unassigned) jobs.
 - Admin can **Delete order** permanently (with confirm).
 - Migration: run `supabase/migration_order_visibility_delete.sql` in Supabase SQL Editor.
+
+## Leave /app logs out
+- Navigating from `/app/*` to the main website clears the Veygo session automatically.
+- Refreshing an `/app` page still keeps you signed in.

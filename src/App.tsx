@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -13,6 +13,7 @@ import Contact from './pages/Contact';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsConditions from './pages/TermsConditions';
 import PwaPrompts from './components/PwaPrompts';
+import { logout as logoutRiderSession } from './rider-app/data/store';
 import RiderAppRoutes from './rider-app/RiderAppRoutes';
 
 function MarketingLayout() {
@@ -42,6 +43,18 @@ function MarketingLayout() {
 function AppShellRouter() {
   const location = useLocation();
   const isRiderApp = location.pathname.startsWith('/app');
+  const wasRiderApp = useRef(isRiderApp);
+
+  // Leaving /app for the marketing site ends the Veygo session.
+  // Staying on /app (including refresh) keeps the session.
+  useEffect(() => {
+    if (wasRiderApp.current && !isRiderApp) {
+      void logoutRiderSession().catch(() => {
+        /* ignore logout errors when leaving */
+      });
+    }
+    wasRiderApp.current = isRiderApp;
+  }, [isRiderApp]);
 
   if (isRiderApp) {
     return (

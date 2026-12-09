@@ -9,7 +9,7 @@ import React, {
 import { getDataMode, type DataMode } from '../data/store';
 import * as store from '../data/store';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
-import type { AppUser, BankDetails, VerificationStatus } from '../types';
+import type { AppUser, BankDetails, SignupStartResult, VerificationStatus } from '../types';
 import { useIdleLogout } from './useIdleLogout';
 
 interface AuthContextValue {
@@ -18,7 +18,14 @@ interface AuthContextValue {
   dataMode: DataMode;
   refresh: () => Promise<void>;
   login: (phone: string, password: string) => Promise<AppUser>;
-  signupRider: (input: { fullName: string; phone: string; password: string }) => Promise<AppUser>;
+  signupRider: (input: {
+    fullName: string;
+    phone: string;
+    password: string;
+    email: string;
+  }) => Promise<SignupStartResult>;
+  verifyEmailPin: (email: string, pin: string) => Promise<AppUser>;
+  resendEmailPin: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   submitVerification: (input: {
     idDocName: string;
@@ -104,10 +111,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return next;
       },
       signupRider: async (input) => {
-        const next = await store.signupRider(input);
+        // New signups stay logged out until email PIN succeeds
+        return store.signupRider(input);
+      },
+      verifyEmailPin: async (email, pin) => {
+        const next = await store.verifyEmailPin(email, pin);
         setUser(next);
         return next;
       },
+      resendEmailPin: (email) => store.resendEmailPin(email),
       logout,
       submitVerification: async (input) => {
         if (!user) throw new Error('Not signed in.');

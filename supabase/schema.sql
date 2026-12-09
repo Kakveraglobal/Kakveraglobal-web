@@ -11,6 +11,7 @@ create table if not exists public.profiles (
   phone text not null unique,
   full_name text not null,
   role text not null check (role in ('rider', 'admin')),
+  email text,
   verification_status text not null default 'unsubmitted'
     check (verification_status in ('unsubmitted', 'pending', 'approved', 'rejected')),
   verification_note text,
@@ -24,6 +25,9 @@ create table if not exists public.profiles (
 
 create index if not exists profiles_role_idx on public.profiles (role);
 create index if not exists profiles_verification_idx on public.profiles (verification_status);
+create unique index if not exists profiles_email_unique_idx
+  on public.profiles (lower(email))
+  where email is not null;
 
 -- ---------------------------------------------------------------------------
 -- Orders
@@ -100,20 +104,27 @@ declare
   meta_role text := coalesce(new.raw_user_meta_data->>'role', 'rider');
   meta_phone text := coalesce(new.raw_user_meta_data->>'phone', '');
   meta_name text := coalesce(new.raw_user_meta_data->>'full_name', 'Rider');
+  meta_email text := nullif(lower(trim(coalesce(new.raw_user_meta_data->>'contact_email', new.email, ''))), '');
 begin
   if meta_role not in ('rider', 'admin') then
     meta_role := 'rider';
   end if;
 
-  insert into public.profiles (id, phone, full_name, role, verification_status)
+  if meta_email like '%@riders.kakveraglobal.com' then
+    meta_email := null;
+  end if;
+
+  insert into public.profiles (id, phone, full_name, role, verification_status, email)
   values (
     new.id,
     meta_phone,
     meta_name,
     meta_role,
-    case when meta_role = 'admin' then 'approved' else 'unsubmitted' end
+    case when meta_role = 'admin' then 'approved' else 'unsubmitted' end,
+    meta_email
   )
-  on conflict (id) do nothing;
+  on conflict (id) do update
+    set email = coalesce(public.profiles.email, excluded.email);
 
   return new;
 end;
@@ -123,6 +134,24 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
+
+-- Resolve Auth email from phone (for login). Legacy test accounts keep fake emails.
+create or replace function public.auth_email_for_phone(p_phone text)
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select u.email
+  from public.profiles p
+  join auth.users u on u.id = p.id
+  where p.phone = p_phone
+  limit 1;
+$$;
+
+revoke all on function public.auth_email_for_phone(text) from public;
+grant execute on function public.auth_email_for_phone(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Row Level Security

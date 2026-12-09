@@ -12,6 +12,7 @@ import AdminRidersPage from './pages/admin/AdminRidersPage';
 import AppHomeRedirect from './pages/AppHomeRedirect';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
+import VerifyEmailPinPage from './pages/VerifyEmailPinPage';
 import RiderJobDetailPage from './pages/rider/RiderJobDetailPage';
 import RiderJobsPage from './pages/rider/RiderJobsPage';
 import RiderPayoutPage from './pages/rider/RiderPayoutPage';
@@ -26,6 +27,7 @@ export default function RiderAppRoutes() {
             <Route index element={<AppHomeRedirect />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="signup" element={<SignupPage />} />
+            <Route path="verify-email" element={<VerifyEmailPinPage />} />
 
             <Route
               element={

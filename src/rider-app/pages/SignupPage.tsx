@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import PasswordField from '../components/PasswordField';
+import { isValidEmail } from '../lib/email';
 import { isValidNgPhone } from '../lib/phone';
 import { alertError, btnSun, field, label, panel } from '../ui';
 
@@ -10,6 +11,7 @@ export default function SignupPage() {
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,14 +31,18 @@ export default function SignupPage() {
       setError('Enter a valid Nigerian phone number.');
       return;
     }
+    if (!isValidEmail(email)) {
+      setError('Enter a valid email address for your PIN.');
+      return;
+    }
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
       return;
     }
     setBusy(true);
     try {
-      await signupRider({ fullName, phone, password });
-      navigate('/app/rider/verification');
+      const result = await signupRider({ fullName, phone, password, email });
+      navigate('/app/verify-email', { state: { email: result.email } });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed.');
     } finally {
@@ -55,7 +61,7 @@ export default function SignupPage() {
             Join as a rider
           </h1>
           <p className="mt-2 text-sm text-veygo-ink/70">
-            Nigeria only · You’ll submit ID next for admin approval
+            Nigeria only · We’ll email you a PIN to confirm, then you submit ID for approval
           </p>
         </div>
 
@@ -81,6 +87,18 @@ export default function SignupPage() {
               required
             />
           </label>
+          <label className="block">
+            <span className={label}>Email</span>
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className={field}
+              required
+            />
+          </label>
           <PasswordField
             label="Password"
             value={password}
@@ -89,7 +107,7 @@ export default function SignupPage() {
           />
           {error ? <p className={alertError}>{error}</p> : null}
           <button type="submit" disabled={busy} className={`w-full ${btnSun}`}>
-            {busy ? 'Creating…' : 'Create rider account'}
+            {busy ? 'Creating…' : 'Continue to email PIN'}
           </button>
         </form>
 

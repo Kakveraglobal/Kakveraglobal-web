@@ -1,5 +1,6 @@
 import { createOrderReference } from '../lib/ids';
 import { dataUrlToBlob, extensionFromDataUrl } from '../lib/dataUrl';
+import { normalizeEmail } from '../lib/email';
 import { normalizeNgPhone } from '../lib/phone';
 import { getSupabase, phoneToAuthEmail } from '../lib/supabase';
 import type {
@@ -7,6 +8,7 @@ import type {
   BankDetails,
   DeliveryOrder,
   OrderStatus,
+  SignupStartResult,
   UserRole,
   VerificationStatus,
 } from '../types';
@@ -16,6 +18,7 @@ type ProfileRow = {
   phone: string;
   full_name: string;
   role: UserRole;
+  email: string | null;
   verification_status: VerificationStatus;
   verification_note: string | null;
   id_doc_path: string | null;
@@ -69,6 +72,7 @@ async function mapProfile(row: ProfileRow): Promise<AppUser> {
     role: row.role,
     phone: row.phone,
     fullName: row.full_name,
+    email: row.email || undefined,
     createdAt: row.created_at,
     verificationStatus: row.verification_status,
     verificationNote: row.verification_note || undefined,
@@ -128,14 +132,43 @@ export async function getCurrentUser(): Promise<AppUser | null> {
   return fetchProfile(data.user.id);
 }
 
+async function resolveAuthEmailForPhone(phone: string): Promise<string> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.rpc('auth_email_for_phone', { p_phone: phone });
+  if (!error && typeof data === 'string' && data.trim()) {
+    return data.trim();
+  }
+  // Fallback for older projects / legacy test accounts before the RPC migration
+  return phoneToAuthEmail(phone);
+}
+
 export async function login(phoneInput: string, password: string): Promise<AppUser> {
   const phone = normalizeNgPhone(phoneInput);
   const supabase = getSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: phoneToAuthEmail(phone),
+
+  // Prefer legacy phone-email first so existing test admin/riders keep working
+  // even if the RPC is missing or returns a different mapping.
+  const legacyEmail = phoneToAuthEmail(phone);
+  let authEmail = legacyEmail;
+  let { data, error } = await supabase.auth.signInWithPassword({
+    email: legacyEmail,
     password,
   });
-  if (error || !data.user) throw new Error(error?.message || 'Login failed.');
+
+  if (error || !data.user) {
+    const resolved = await resolveAuthEmailForPhone(phone);
+    if (resolved !== legacyEmail) {
+      authEmail = resolved;
+      ({ data, error } = await supabase.auth.signInWithPassword({
+        email: authEmail,
+        password,
+      }));
+    }
+  }
+
+  if (error || !data.user) {
+    throw new Error('No account found for that phone number, or incorrect password.');
+  }
   return fetchProfile(data.user.id);
 }
 
@@ -149,53 +182,96 @@ export async function signupRider(input: {
   fullName: string;
   phone: string;
   password: string;
-}): Promise<AppUser> {
+  email: string;
+}): Promise<SignupStartResult> {
   const phone = normalizeNgPhone(input.phone);
+  const email = normalizeEmail(input.email);
   const supabase = getSupabase();
 
   const { data, error } = await supabase.auth.signUp({
-    email: phoneToAuthEmail(phone),
+    email,
     password: input.password,
     options: {
       data: {
         phone,
         full_name: input.fullName.trim(),
         role: 'rider',
+        contact_email: email,
       },
     },
   });
   if (error || !data.user) {
     const message = error?.message || 'Signup failed.';
     if (/already/i.test(message)) {
-      throw new Error('An account already exists for that phone number.');
+      throw new Error('An account already exists for that email or phone number.');
     }
     throw new Error(message);
   }
 
-  // Profile trigger should create the row; wait briefly then fetch / upsert if needed
-  let profile: AppUser | null = null;
-  for (let i = 0; i < 5; i += 1) {
-    try {
-      profile = await fetchProfile(data.user.id);
-      break;
-    } catch {
-      await new Promise((r) => setTimeout(r, 200));
-    }
+  // Ensure profile has phone + contact email (trigger may race)
+  await supabase.from('profiles').upsert({
+    id: data.user.id,
+    phone,
+    full_name: input.fullName.trim(),
+    role: 'rider',
+    email,
+    verification_status: 'unsubmitted',
+  });
+
+  // Always require email PIN for new signups. If Confirm email is off and we
+  // already have a session, sign out then send an OTP to the real email.
+  if (data.session) {
+    await supabase.auth.signOut();
   }
 
-  if (!profile) {
-    const { error: upsertError } = await supabase.from('profiles').upsert({
-      id: data.user.id,
-      phone,
-      full_name: input.fullName.trim(),
-      role: 'rider',
-      verification_status: 'unsubmitted',
-    });
-    if (upsertError) throw new Error(upsertError.message);
-    profile = await fetchProfile(data.user.id);
+  const { error: otpError } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
+  });
+  if (otpError) {
+    throw new Error(
+      otpError.message ||
+        'Account created, but we could not send the email PIN. Check Supabase email OTP settings.'
+    );
   }
 
-  return profile;
+  return { needsEmailPin: true, email };
+}
+
+export async function verifyEmailPin(emailInput: string, pin: string): Promise<AppUser> {
+  const email = normalizeEmail(emailInput);
+  const token = pin.replace(/\s/g, '');
+  const supabase = getSupabase();
+
+  let { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token,
+    type: 'email',
+  });
+
+  if (error || !data.user) {
+    ({ data, error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'signup',
+    }));
+  }
+
+  if (error || !data.user) {
+    throw new Error(error?.message || 'Invalid or expired PIN. Try again or resend.');
+  }
+
+  return fetchProfile(data.user.id);
+}
+
+export async function resendEmailPin(emailInput: string): Promise<void> {
+  const email = normalizeEmail(emailInput);
+  const supabase = getSupabase();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
+  });
+  if (error) throw new Error(error.message || 'Could not resend PIN.');
 }
 
 export async function submitVerification(input: {

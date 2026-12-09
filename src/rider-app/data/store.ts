@@ -21,6 +21,12 @@ export const logout = (...args: Parameters<typeof localStore.logout>) => api().l
 export const signupRider = (...args: Parameters<typeof localStore.signupRider>) =>
   api().signupRider(...args);
 
+export const verifyEmailPin = (...args: Parameters<typeof localStore.verifyEmailPin>) =>
+  api().verifyEmailPin(...args);
+
+export const resendEmailPin = (...args: Parameters<typeof localStore.resendEmailPin>) =>
+  api().resendEmailPin(...args);
+
 export const submitVerification = (...args: Parameters<typeof localStore.submitVerification>) =>
   api().submitVerification(...args);
 

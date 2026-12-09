@@ -174,13 +174,15 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 ## Rider setup tip
 - Jobs / Verification / Payout show a “Get more rides” tip until ID verification is approved and bank payout details are saved.
 
-## Registration PIN / OTP (decision pending)
-- Phone SMS PIN: needs a paid provider (Twilio / Termii / Africa’s Talking, etc.) — ongoing cost per message.
-- Email PIN: mostly free via Supabase email OTP, but we must collect a real email at signup (today auth uses phone→fake email).
-- Alternative: skip contact OTP for now; ID/selfie + admin approve already gates jobs.
+## Registration PIN / OTP
+- **Email PIN for new rider signups** (implemented): signup collects real email → 6-digit PIN via Supabase → then ID verification.
+- Existing test admin/rider accounts (phone + password, no real email) are unchanged — no PIN required to log in.
+- Phone SMS PIN still optional later (paid provider).
 
-## Email PIN
-- Skipped for demo phase. Plan to add Supabase email OTP later as the app grows.
+### Enable on Supabase (required for live PIN emails)
+1. Run `supabase/migration_email_pin.sql` in SQL Editor.
+2. Auth → Email: allow OTP / ensure email template includes `{{ .Token }}` (6-digit code).
+3. New riders use real email as Auth identity; login still asks for **phone + password** (resolves email via `auth_email_for_phone`).
 
 ## Open jobs not showing
 - Cause: existing Supabase project still had old RLS (riders only saw orders assigned to them).

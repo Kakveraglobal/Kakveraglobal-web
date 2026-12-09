@@ -21,8 +21,12 @@ export interface AppUser {
   role: UserRole;
   phone: string;
   fullName: string;
+  /** Real contact email (new signups). Older test accounts may omit this. */
+  email?: string;
   /** Present in local demo mode only */
   passwordHash?: string;
+  /** Local demo: email PIN completed (new signups only) */
+  emailVerified?: boolean;
   createdAt: string;
   /** Rider-only fields */
   verificationStatus?: VerificationStatus;
@@ -33,6 +37,11 @@ export interface AppUser {
   selfieDataUrl?: string;
   bankDetails?: BankDetails;
 }
+
+export type SignupStartResult = {
+  needsEmailPin: true;
+  email: string;
+};
 
 export interface DeliveryOrder {
   id: string;

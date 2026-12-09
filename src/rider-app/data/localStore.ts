@@ -106,6 +106,11 @@ export async function login(phoneInput: string, password: string): Promise<AppUs
   if (!user) throw new Error('No account found for that phone number.');
   const hash = await hashPassword(password, phone);
   if (hash !== user.passwordHash) throw new Error('Incorrect password.');
+  // Existing seed/test accounts have no email / emailVerified flag — allow login.
+  // New signups must finish email PIN first.
+  if (user.email && user.emailVerified === false) {
+    throw new Error('Verify the email PIN sent at signup before signing in.');
+  }
   state.session.userId = user.id;
   save(state);
   return user;
@@ -117,29 +122,66 @@ export async function logout(): Promise<void> {
   save(state);
 }
 
+const PENDING_PIN_KEY = 'kakvera-pending-email-pin-v1';
+
 export async function signupRider(input: {
   fullName: string;
   phone: string;
   password: string;
-}): Promise<AppUser> {
+  email: string;
+}): Promise<{ needsEmailPin: true; email: string }> {
   const state = await getState();
   const phone = normalizeNgPhone(input.phone);
+  const email = input.email.trim().toLowerCase();
   if (state.users.some((u) => u.phone === phone)) {
     throw new Error('An account already exists for that phone number.');
+  }
+  if (state.users.some((u) => u.email && u.email.toLowerCase() === email)) {
+    throw new Error('An account already exists for that email.');
   }
   const user: AppUser = {
     id: createId('USR'),
     role: 'rider',
     phone,
+    email,
     fullName: input.fullName.trim(),
     passwordHash: await hashPassword(input.password, phone),
     createdAt: new Date().toISOString(),
     verificationStatus: 'unsubmitted',
+    emailVerified: false,
   };
   state.users.push(user);
+  // Do not log in until email PIN is verified (new signups only)
+  state.session.userId = null;
+  save(state);
+  sessionStorage.setItem(PENDING_PIN_KEY, JSON.stringify({ email, userId: user.id }));
+  return { needsEmailPin: true, email };
+}
+
+export async function verifyEmailPin(emailInput: string, pin: string): Promise<AppUser> {
+  const email = emailInput.trim().toLowerCase();
+  const token = pin.replace(/\s/g, '');
+  if (!/^\d{6}$/.test(token)) {
+    throw new Error('Enter the 6-digit PIN from your email.');
+  }
+  // Demo mode: any 6-digit PIN works (no real email send)
+  const state = await getState();
+  const user = state.users.find((u) => u.email?.toLowerCase() === email);
+  if (!user) throw new Error('No pending signup found for that email.');
+  user.emailVerified = true;
   state.session.userId = user.id;
   save(state);
+  sessionStorage.removeItem(PENDING_PIN_KEY);
   return user;
+}
+
+export async function resendEmailPin(emailInput: string): Promise<void> {
+  const email = emailInput.trim().toLowerCase();
+  const state = await getState();
+  const user = state.users.find((u) => u.email?.toLowerCase() === email);
+  if (!user) throw new Error('No pending signup found for that email.');
+  // Demo: nothing to send — PIN page will accept any 6 digits
+  sessionStorage.setItem(PENDING_PIN_KEY, JSON.stringify({ email, userId: user.id }));
 }
 
 export async function submitVerification(input: {

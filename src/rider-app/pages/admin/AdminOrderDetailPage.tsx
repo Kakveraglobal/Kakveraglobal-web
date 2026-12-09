@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { OrderStatusBadge } from '../../components/StatusBadge';
@@ -21,6 +21,7 @@ import {
 
 export default function AdminOrderDetailPage() {
   const { orderId } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
@@ -156,6 +157,61 @@ export default function AdminOrderDetailPage() {
     }
   };
 
+  const onToggleRiderVisibility = async () => {
+    if (!order) return;
+    const nextVisible = order.visibleToRiders === false;
+    const ok = await confirm({
+      title: nextVisible ? 'Show this job to riders?' : 'Hide this job from riders?',
+      message: nextVisible
+        ? 'Approved riders will see it in Open jobs and can claim it.'
+        : 'It stays in your admin list, but riders will not see or claim it.',
+      confirmLabel: nextVisible ? 'Show to riders' : 'Hide from riders',
+      danger: !nextVisible,
+    });
+    if (!ok) return;
+
+    setBusy(true);
+    setError('');
+    try {
+      const next = await store.setOrderVisibleToRiders(order.id, nextVisible);
+      setOrder(next);
+      toast.success(nextVisible ? 'Job is visible to riders' : 'Job hidden from riders');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not update visibility.';
+      setError(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onDelete = async () => {
+    if (!order) return;
+    const ok = await confirm({
+      title: 'Delete this order permanently?',
+      message:
+        order.status === 'delivered' || order.status === 'cancelled'
+          ? 'This removes it from your records. This cannot be undone.'
+          : 'This order is still active. Deleting removes it for everyone and cannot be undone.',
+      confirmLabel: 'Delete order',
+      danger: true,
+    });
+    if (!ok) return;
+
+    setBusy(true);
+    setError('');
+    try {
+      await store.deleteOrder(order.id);
+      toast.success('Order deleted');
+      navigate('/app/admin');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Delete failed.';
+      setError(message);
+      toast.error(message);
+      setBusy(false);
+    }
+  };
+
   if (!order) {
     return (
       <div className="space-y-3">
@@ -179,7 +235,14 @@ export default function AdminOrderDetailPage() {
             <h1 className="font-display text-2xl font-bold text-veygo-ink">{order.reference}</h1>
             <p className="mt-1 text-sm text-veygo-ink/65">{order.itemDescription}</p>
           </div>
-          <OrderStatusBadge status={order.status} />
+          <div className="flex flex-wrap items-center gap-2">
+            <OrderStatusBadge status={order.status} />
+            {order.status === 'unassigned' && order.visibleToRiders === false ? (
+              <span className="inline-flex rounded-lg bg-veygo-ink/10 px-2 py-0.5 text-xs font-semibold text-veygo-ink/70">
+                Hidden from riders
+              </span>
+            ) : null}
+          </div>
         </div>
 
         <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
@@ -327,6 +390,31 @@ export default function AdminOrderDetailPage() {
             </div>
           </div>
         ) : null}
+
+        <div className="mt-5 space-y-3 border-t border-veygo-line/70 pt-4">
+          {order.status === 'unassigned' ? (
+            <div className="rounded-xl bg-veygo-mist/80 p-4 text-sm">
+              <p className="font-semibold text-veygo-ink">Rider board visibility</p>
+              <p className="mt-1 text-veygo-ink/70">
+                {order.visibleToRiders === false
+                  ? 'Hidden — riders cannot see or claim this open job.'
+                  : 'Visible — approved riders can see this in Open jobs.'}
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onToggleRiderVisibility}
+                className={`mt-3 ${order.visibleToRiders === false ? btnPrimary : btnGhost}`}
+              >
+                {order.visibleToRiders === false ? 'Show to riders' : 'Hide from riders'}
+              </button>
+            </div>
+          ) : null}
+
+          <button type="button" disabled={busy} onClick={onDelete} className={btnDanger}>
+            Delete order
+          </button>
+        </div>
       </div>
     </div>
   );

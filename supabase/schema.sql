@@ -46,6 +46,7 @@ create table if not exists public.orders (
   payout_paid_at timestamptz,
   picked_up_at timestamptz,
   delivered_at timestamptz,
+  visible_to_riders boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -53,6 +54,9 @@ create table if not exists public.orders (
 create index if not exists orders_rider_idx on public.orders (rider_id);
 create index if not exists orders_status_idx on public.orders (status);
 create index if not exists orders_updated_idx on public.orders (updated_at desc);
+create index if not exists orders_visible_to_riders_idx
+  on public.orders (visible_to_riders)
+  where status = 'unassigned';
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -204,6 +208,7 @@ as $$
   from public.orders o
   where o.status = 'unassigned'
     and o.rider_id is null
+    and o.visible_to_riders = true
     and public.is_approved_rider()
   order by o.updated_at desc;
 $$;
@@ -216,7 +221,12 @@ for select to authenticated
 using (
   public.is_admin()
   or rider_id = auth.uid()
-  or (status = 'unassigned' and rider_id is null and public.is_approved_rider())
+  or (
+    status = 'unassigned'
+    and rider_id is null
+    and visible_to_riders = true
+    and public.is_approved_rider()
+  )
 );
 
 drop policy if exists orders_insert_admin on public.orders;
@@ -230,12 +240,22 @@ for update to authenticated
 using (
   public.is_admin()
   or rider_id = auth.uid()
-  or (status = 'unassigned' and rider_id is null and public.is_approved_rider())
+  or (
+    status = 'unassigned'
+    and rider_id is null
+    and visible_to_riders = true
+    and public.is_approved_rider()
+  )
 )
 with check (
   public.is_admin()
   or rider_id = auth.uid()
 );
+
+drop policy if exists orders_delete_admin on public.orders;
+create policy orders_delete_admin on public.orders
+for delete to authenticated
+using (public.is_admin());
 
 -- Riders may claim open jobs or advance status on confirmed jobs
 create or replace function public.protect_order_updates()

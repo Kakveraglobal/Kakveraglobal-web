@@ -83,9 +83,19 @@ export default function AdminOrdersPage() {
                     <div className="mt-1 text-sm text-veygo-ink/65">{order.itemDescription}</div>
                     <div className="mt-2 text-sm text-veygo-ink/80">
                       Rider: {riderName(order)}
+                      {order.status === 'unassigned' && order.visibleToRiders === false
+                        ? ' · Hidden from riders'
+                        : ''}
                     </div>
                   </div>
-                  <OrderStatusBadge status={order.status} />
+                  <div className="flex flex-col items-end gap-1">
+                    <OrderStatusBadge status={order.status} />
+                    {order.status === 'unassigned' && order.visibleToRiders === false ? (
+                      <span className="inline-flex rounded-lg bg-veygo-ink/10 px-2 py-0.5 text-[11px] font-semibold text-veygo-ink/70">
+                        Hidden
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="mt-3 grid gap-1.5 text-sm text-veygo-ink/85">
                   <div>

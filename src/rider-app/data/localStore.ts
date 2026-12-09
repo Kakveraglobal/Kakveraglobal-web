@@ -208,7 +208,9 @@ export async function listOrdersForRider(riderId: string): Promise<DeliveryOrder
 
 export async function listOpenOrders(): Promise<DeliveryOrder[]> {
   const orders = await listOrders();
-  return orders.filter((o) => o.status === 'unassigned' && !o.riderId);
+  return orders.filter(
+    (o) => o.status === 'unassigned' && !o.riderId && o.visibleToRiders !== false
+  );
 }
 
 export async function getOrder(orderId: string): Promise<DeliveryOrder | null> {
@@ -244,6 +246,7 @@ export async function createOrder(input: {
     createdAt: now,
     updatedAt: now,
     payoutAmountNgn: input.payoutAmountNgn,
+    visibleToRiders: true,
   };
   state.orders.unshift(order);
   save(state);
@@ -281,7 +284,7 @@ export async function claimOrder(orderId: string, riderId: string): Promise<Deli
   if (rider.verificationStatus !== 'approved') {
     throw new Error('Only approved riders can claim jobs.');
   }
-  if (order.status !== 'unassigned' || order.riderId) {
+  if (order.status !== 'unassigned' || order.riderId || order.visibleToRiders === false) {
     throw new Error('This job is no longer open.');
   }
   order.riderId = riderId;
@@ -361,7 +364,26 @@ export async function markPayoutPaid(orderId: string, paid: boolean): Promise<De
   return order;
 }
 
-export async function resetDemoData(): Promise<void> {
-  localStorage.removeItem(STORAGE_KEY);
-  await getState();
+export async function setOrderVisibleToRiders(
+  orderId: string,
+  visible: boolean
+): Promise<DeliveryOrder> {
+  const state = await getState();
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) throw new Error('Order not found.');
+  if (order.status !== 'unassigned') {
+    throw new Error('Only open (unassigned) jobs can be shown or hidden from riders.');
+  }
+  order.visibleToRiders = visible;
+  order.updatedAt = new Date().toISOString();
+  save(state);
+  return order;
+}
+
+export async function deleteOrder(orderId: string): Promise<void> {
+  const state = await getState();
+  const next = state.orders.filter((o) => o.id !== orderId);
+  if (next.length === state.orders.length) throw new Error('Order not found.');
+  state.orders = next;
+  save(state);
 }

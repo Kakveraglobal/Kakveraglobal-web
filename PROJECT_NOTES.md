@@ -200,3 +200,8 @@ Sheet columns (A–S): KGS Shipment ID, Date Booked, Customer Name, Phone, Route
 - No new domain required for v1: Veygo lives at `www.kakveraglobal.com/app` on the same GitHub Pages site.
 - Optional later: subdomain (e.g. `app.` / `riders.`) + DNS + separate deploy.
 - Our Brands now features KGS Veygo (Kakvera Style / Partner Shop placeholders removed).
+
+## Order visibility + delete
+- Admin can **Hide from riders / Show to riders** on open (unassigned) jobs.
+- Admin can **Delete order** permanently (with confirm).
+- Migration: run `supabase/migration_order_visibility_delete.sql` in Supabase SQL Editor.

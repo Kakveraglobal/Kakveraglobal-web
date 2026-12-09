@@ -43,6 +43,7 @@ type OrderRow = {
   payout_paid_at: string | null;
   picked_up_at: string | null;
   delivered_at: string | null;
+  visible_to_riders: boolean | null;
   created_at: string;
   updated_at: string;
 };
@@ -109,6 +110,7 @@ function mapOrder(row: OrderRow): DeliveryOrder {
         : Number(row.payout_amount_ngn),
     payoutMarkedPaid: row.payout_marked_paid,
     payoutPaidAt: row.payout_paid_at || undefined,
+    visibleToRiders: row.visible_to_riders !== false,
   };
 }
 
@@ -321,6 +323,7 @@ export async function listOpenOrders(): Promise<DeliveryOrder[]> {
     .select('*')
     .eq('status', 'unassigned')
     .is('rider_id', null)
+    .eq('visible_to_riders', true)
     .order('updated_at', { ascending: false });
   if (error) {
     throw new Error(
@@ -361,6 +364,7 @@ export async function createOrder(input: {
     rider_id: input.riderId || null,
     created_by_admin_id: input.adminId,
     payout_amount_ngn: input.payoutAmountNgn ?? null,
+    visible_to_riders: true,
   };
 
   const { data, error } = await supabase.from('orders').insert(payload).select('*').single();
@@ -409,7 +413,7 @@ export async function claimOrder(orderId: string, riderId: string): Promise<Deli
 
   const existing = await getOrder(orderId);
   if (!existing) throw new Error('Order not found.');
-  if (existing.status !== 'unassigned' || existing.riderId) {
+  if (existing.status !== 'unassigned' || existing.riderId || existing.visibleToRiders === false) {
     throw new Error('This job is no longer open.');
   }
 
@@ -423,6 +427,7 @@ export async function claimOrder(orderId: string, riderId: string): Promise<Deli
     .eq('id', orderId)
     .eq('status', 'unassigned')
     .is('rider_id', null)
+    .eq('visible_to_riders', true)
     .select('*')
     .maybeSingle();
 
@@ -520,6 +525,45 @@ export async function markPayoutPaid(orderId: string, paid: boolean): Promise<De
 
   if (error || !data) throw new Error(error?.message || 'Update failed.');
   return mapOrder(data as OrderRow);
+}
+
+export async function setOrderVisibleToRiders(
+  orderId: string,
+  visible: boolean
+): Promise<DeliveryOrder> {
+  const existing = await getOrder(orderId);
+  if (!existing) throw new Error('Order not found.');
+  if (existing.status !== 'unassigned') {
+    throw new Error('Only open (unassigned) jobs can be shown or hidden from riders.');
+  }
+
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ visible_to_riders: visible })
+    .eq('id', orderId)
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    throw new Error(
+      error?.message ||
+        'Could not update visibility. Run supabase/migration_order_visibility_delete.sql in Supabase.'
+    );
+  }
+  return mapOrder(data as OrderRow);
+}
+
+export async function deleteOrder(orderId: string): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.from('orders').delete().eq('id', orderId);
+  if (error) {
+    throw new Error(
+      error.message.includes('policy') || error.code === '42501'
+        ? `${error.message} — run supabase/migration_order_visibility_delete.sql in Supabase.`
+        : error.message
+    );
+  }
 }
 
 export async function resetDemoData(): Promise<void> {

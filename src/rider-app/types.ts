@@ -53,6 +53,8 @@ export interface DeliveryOrder {
   payoutAmountNgn?: number;
   payoutMarkedPaid?: boolean;
   payoutPaidAt?: string;
+  /** When false, open jobs stay hidden from the rider claim board. */
+  visibleToRiders?: boolean;
 }
 
 export interface SessionState {

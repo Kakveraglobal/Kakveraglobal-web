@@ -65,5 +65,12 @@ export const updateOrderStatus = (...args: Parameters<typeof localStore.updateOr
 export const markPayoutPaid = (...args: Parameters<typeof localStore.markPayoutPaid>) =>
   api().markPayoutPaid(...args);
 
+export const setOrderVisibleToRiders = (
+  ...args: Parameters<typeof localStore.setOrderVisibleToRiders>
+) => api().setOrderVisibleToRiders(...args);
+
+export const deleteOrder = (...args: Parameters<typeof localStore.deleteOrder>) =>
+  api().deleteOrder(...args);
+
 export const resetDemoData = (...args: Parameters<typeof localStore.resetDemoData>) =>
   api().resetDemoData(...args);
